@@ -163,7 +163,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     APPLICATION STATE + LIVE MANUAL OVERRIDES (from optional admin-backend)
+     APPLICATION STATE
      -------------------------------------------------------------------------- */
   let state = {
     view: 'home',
@@ -186,56 +186,6 @@
     searchMatches: [],
     loadingIndex: false,
   };
-
-  let overridesMap = Object.create(null); // orig_url -> override row
-  let addedByCat = Object.create(null);   // catSlug -> added items[]
-  let overridesPromise = null;
-
-  function fetchOverridesOnce() {
-    if (overridesPromise) return overridesPromise;
-    const api = (window.__ETFI_ADMIN_API || '').trim().replace(/\/+$/, '');
-    if (!api) return (overridesPromise = Promise.resolve());
-    overridesPromise = fetch(`${api}/api/overrides`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
-        if (!data || !Array.isArray(data.items)) return;
-        overridesMap = Object.create(null);
-        addedByCat = Object.create(null);
-        for (const ov of data.items) {
-          if (ov.action === 'add') {
-            if (!addedByCat[ov.category]) addedByCat[ov.category] = [];
-            addedByCat[ov.category].push({
-              t: ov.title || ov.url,
-              u: ov.url,
-              d: ov.description || '',
-              dom: extractDomain(ov.url),
-              n: 1,
-            });
-          } else if (ov.orig_url) {
-            overridesMap[ov.orig_url] = ov;
-          }
-        }
-      })
-      .catch(() => {});
-    return overridesPromise;
-  }
-
-  function applyOverrideToItem(it) {
-    if (!it || !it.u) return it;
-    const ov = overridesMap[it.u];
-    if (!ov) return it;
-    if (ov.action === 'hide') return null;
-    if (ov.action === 'edit') {
-      return {
-        ...it,
-        t: ov.title || it.t,
-        u: ov.url || it.u,
-        d: ov.description !== undefined && ov.description !== '' ? ov.description : it.d,
-        dom: extractDomain(ov.url || it.u),
-      };
-    }
-    return it;
-  }
 
   // Classic jewel-tone palette giving each card lively individuality
   const CARD_TINTS = [
@@ -1143,7 +1093,7 @@
 
     function filterAndSort(items) {
       const q = state.catQuery.trim().toLowerCase();
-      let list = items.map(applyOverrideToItem).filter(Boolean).filter(it => {
+      let list = items.filter(it => {
         if (state.catFilter === 'star' && !it.s) return false;
         if (state.catFilter === 'index' && !it.idx) return false;
         if (state.catFilter === 'new' && !it.n) return false;
@@ -1205,19 +1155,7 @@
         `;
       }).filter(Boolean).join('');
 
-      const addedHere = filterAndSort(addedByCat[slug] || []);
-      const addedBlock = addedHere.length ? `
-        <section class="sec-block" id="sec-recently-added">
-          <div class="sec-header">
-            <h2 class="sec-title">Recently Added</h2>
-          </div>
-          <div class="links-grid ${state.layout === 'detailed' ? 'detailed' : ''}">
-            ${addedHere.map(it => renderResourceCard(it, meta.accent, slug, false)).join('')}
-          </div>
-        </section>
-      ` : '';
-
-      return (addedBlock + sectionsHtml) || `
+      return sectionsHtml || `
         <div class="empty-state">
           <h3>No matching resources</h3>
           <p>Try clearing your filter or searching across the entire atlas with Ctrl+K.</p>
@@ -1432,9 +1370,7 @@
               idx: (r[6] & 2) ? 1 : 0,
               n: (r[6] & 4) ? 1 : 0,
             };
-            const eff = applyOverrideToItem(rawItem);
-            if (!eff) return '';
-            return renderResourceCard(eff, cm ? cm.accent : 'var(--accent)', r[0], false);
+            return renderResourceCard(rawItem, cm ? cm.accent : 'var(--accent)', r[0], false);
           }).join('')}
         </div>
         ${matches.length > lim ? `
@@ -1996,23 +1932,6 @@
         ${socialsHtml}
         ${extrasHtml}
         ${subsHtml}
-        <div class="report-trigger-row">
-          <button class="report-toggle-btn" id="pvReportToggle" type="button">
-            ${icon('alert', 13)}
-            <span>Report Link</span>
-          </button>
-        </div>
-        <div class="report-panel hidden" id="pvReportPanel" style="display:none">
-          <div class="report-reasons" id="pvReportReasons">
-            <button class="report-reason active" data-reason="dead" type="button">Dead / Broken</button>
-            <button class="report-reason" data-reason="wrong" type="button">Wrong Link</button>
-            <button class="report-reason" data-reason="unsafe" type="button">Unsafe / Malware</button>
-            <button class="report-reason" data-reason="spam" type="button">Spam / Redirect</button>
-          </div>
-          <input class="report-note" id="pvReportNote" type="text" maxlength="200" placeholder="Optional note (e.g. redirects to ads)…" />
-          <button class="btn btn-primary" id="pvReportSubmit" type="button" style="width:100%;padding:10px 16px;font-size:13px">Submit Report</button>
-          <div class="report-msg" id="pvReportMsg"></div>
-        </div>
       </div>
     `;
 
@@ -2027,56 +1946,6 @@
     });
     document.getElementById('pvCopyBtn').addEventListener('click', () => {
       copyWithCompass(entry.u, entry.t, null);
-    });
-
-    // Report Link inline panel
-    let chosenReason = 'dead';
-    const rToggle = document.getElementById('pvReportToggle');
-    const rPanel = document.getElementById('pvReportPanel');
-    const rSubmit = document.getElementById('pvReportSubmit');
-    const rMsg = document.getElementById('pvReportMsg');
-    rToggle.addEventListener('click', () => {
-      const open = rPanel.style.display !== 'none';
-      rPanel.style.display = open ? 'none' : 'block';
-    });
-    rPanel.querySelectorAll('.report-reason').forEach(btn => {
-      btn.addEventListener('click', () => {
-        chosenReason = btn.getAttribute('data-reason');
-        rPanel.querySelectorAll('.report-reason').forEach(b => b.classList.toggle('active', b === btn));
-      });
-    });
-    rSubmit.addEventListener('click', async () => {
-      const api = (window.__ETFI_ADMIN_API || '').trim().replace(/\/+$/, '');
-      rMsg.className = 'report-msg';
-      if (!api) {
-        rMsg.className = 'report-msg err';
-        rMsg.textContent = 'Reporting backend is not connected yet.';
-        return;
-      }
-      rSubmit.disabled = true;
-      rSubmit.textContent = 'Sending…';
-      try {
-        const res = await fetch(`${api}/api/report`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url: entry.u,
-            title: entry.t,
-            category: entry.c || 'misc',
-            reason: chosenReason,
-            note: document.getElementById('pvReportNote').value.trim(),
-          }),
-        });
-        if (!res.ok) throw new Error('Could not send report');
-        rMsg.textContent = 'Thank you — report received for review.';
-        rSubmit.textContent = 'Reported';
-        showToast('Report submitted');
-      } catch {
-        rMsg.className = 'report-msg err';
-        rMsg.textContent = 'Could not submit right now. Please try again.';
-        rSubmit.disabled = false;
-        rSubmit.textContent = 'Submit Report';
-      }
     });
 
     // If opened from Search (no x[] attached yet), lazily load category to populate official source & community buttons!
@@ -2407,5 +2276,5 @@
   }
 
   window.addEventListener('hashchange', route);
-  fetchOverridesOnce().finally(() => route());
+  route();
 })();
