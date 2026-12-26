@@ -1505,6 +1505,37 @@ img, svg {
   border-radius: 9px;
 }
 
+/* Real Website Favicon Overlay (gracefully falls back to monogram seal) */
+.res-monogram,
+.preview-seal {
+  overflow: hidden;
+}
+.res-favicon-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.94);
+  opacity: 0;
+  transition: opacity 0.28s var(--ease-out);
+  pointer-events: none;
+}
+.res-card.compact-row .res-favicon-img {
+  padding: 4px;
+}
+.preview-seal {
+  position: relative;
+}
+.preview-seal .res-favicon-img {
+  padding: 9px;
+}
+.res-favicon-img.loaded {
+  opacity: 1;
+}
+
 .res-title-wrap {
   min-width: 0;
   display: flex;

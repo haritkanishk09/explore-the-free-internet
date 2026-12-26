@@ -280,6 +280,15 @@
     if (!url || url.startsWith('#/')) return '';
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
   }
+  function getFaviconUrl(dom) {
+    if (!dom || dom.endsWith('.onion') || dom.includes(' ')) return '';
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=64`;
+  }
+  function renderLogoHtml(letter, dom) {
+    const fav = getFaviconUrl(dom);
+    if (!fav) return esc(letter);
+    return `${esc(letter)}<img class="res-favicon-img" src="${esc(fav)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="if(this.naturalWidth>=16){this.classList.add('loaded')}else{this.remove()}" onerror="this.remove()" />`;
+  }
   function highlight(text, query) {
     const safe = esc(text);
     if (!query) return safe;
@@ -869,7 +878,7 @@
       <article class="res-card ${item.s ? 'starred' : ''} ${compact ? 'compact-row' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(parsed.title)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
         <div class="res-head">
           <div class="res-title-row">
-            <span class="res-monogram" aria-hidden="true">${esc(letter)}</span>
+            <span class="res-monogram" aria-hidden="true">${renderLogoHtml(letter, dom)}</span>
             <div class="res-title-wrap">
               ${parsed.kicker ? `<span class="res-kicker">${esc(parsed.kicker)}</span>` : ''}
               <div class="res-title">${esc(parsed.title)}</div>
@@ -1943,7 +1952,7 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
         <div class="preview-top-row">
-          <span class="preview-seal">${esc(letter)}</span>
+          <span class="preview-seal">${renderLogoHtml(letter, entry.dom)}</span>
           <div style="min-width:0">
             <div class="preview-cat-label">${pvParsed.kicker ? esc(pvParsed.kicker) : (cm ? esc(cm.title) : 'Atlas Entry')}${entry.dom ? ` · ${esc(entry.dom)}` : ''}</div>
             <h2 class="preview-title">${esc(pvParsed.title)}</h2>
