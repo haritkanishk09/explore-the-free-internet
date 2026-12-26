@@ -1,5 +1,5 @@
 /* ============================================================================
-   EXPLORE THE FREE INTERNET — Modern Classic Editorial Atlas
+   INTERNET ATLAS — Modern Classic Editorial Atlas
    Theme: Warm Parchment & Ink (Day)  /  Obsidian Library & Brass (Night)
    ============================================================================ */
 
@@ -227,8 +227,8 @@ img, svg {
   gap: 16px;
   padding: 0 clamp(16px, 3vw, 36px);
   background: var(--surface-glass);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
   border-bottom: 1px solid var(--border);
   transition: background 0.45s var(--ease-out), border-color 0.45s var(--ease-out), box-shadow 0.35s var(--ease-out);
 }
@@ -1234,10 +1234,12 @@ img, svg {
   cursor: pointer;
 }
 
-/* Section Blocks */
+/* Section Blocks — content-visibility gives huge 60-120fps boost on large categories! */
 .sec-block {
-  margin-bottom: 44px;
+  margin-bottom: 40px;
   scroll-margin-top: calc(var(--nav-h) + 84px);
+  content-visibility: auto;
+  contain-intrinsic-size: 0 340px;
 }
 .sec-header {
   display: flex;
@@ -3031,6 +3033,138 @@ img, svg {
   font-weight: 700;
   display: grid;
   place-items: center;
+}
+
+/* ============================================================================
+   CUSTOM ANIMATED CURSOR FOLLOWER (Desktop fine-pointer only)
+   Replaces OS cursor with crisp dot + spring-lagged morphing info ring
+   ============================================================================ */
+.cur-dot,
+.cur-ring {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 99999;
+  will-change: transform, opacity;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none !important;
+  }
+  body.has-custom-cursor .cur-dot {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease, width 0.22s var(--ease-spring), height 0.22s var(--ease-spring), background 0.2s;
+  }
+  body.has-custom-cursor .cur-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 68%, var(--ink));
+    background: color-mix(in srgb, var(--surface) 14%, transparent);
+    opacity: 0;
+    transition:
+      opacity 0.22s ease,
+      width 0.24s var(--ease-spring),
+      height 0.24s var(--ease-spring),
+      padding 0.22s var(--ease-spring),
+      border-radius 0.22s ease,
+      border-color 0.2s ease,
+      background 0.2s ease,
+      box-shadow 0.22s ease;
+  }
+  body.has-custom-cursor.cur-visible .cur-dot,
+  body.has-custom-cursor.cur-visible .cur-ring {
+    opacity: 1;
+  }
+  .cur-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+    opacity: 0;
+    transform: scale(0.75);
+    white-space: nowrap;
+    transition: opacity 0.18s ease, transform 0.24s var(--ease-spring);
+  }
+
+  /* Hover link / button (no specific label) */
+  body.has-custom-cursor.cur-hover .cur-ring {
+    width: 48px;
+    height: 48px;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  body.has-custom-cursor.cur-hover .cur-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  /* Contextual info pill state (PREVIEW / OPEN / COPY / SEARCH / THEME / GITHUB / DISCORD) */
+  body.has-custom-cursor.cur-pill .cur-ring {
+    width: auto;
+    min-width: 68px;
+    height: 28px;
+    padding: 0 11px;
+    border-color: var(--accent);
+    background: var(--ink);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  }
+  body.has-custom-cursor.cur-pill .cur-dot {
+    opacity: 0 !important;
+  }
+  body.has-custom-cursor.cur-pill .cur-label {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Text input I-beam state */
+  body.has-custom-cursor.cur-text .cur-ring {
+    width: 3px;
+    height: 26px;
+    border-radius: 2px;
+    border: 0;
+    background: var(--accent);
+  }
+  body.has-custom-cursor.cur-text .cur-dot {
+    opacity: 0 !important;
+  }
+
+  /* Click press bounce */
+  body.has-custom-cursor.cur-down .cur-ring {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  /* Expanding click pulse ring */
+  .cur-ripple {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+    z-index: 99998;
+    animation: curRipple 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes curRipple {
+    0% { transform: scale(1); opacity: 0.85; }
+    100% { transform: scale(4.6); opacity: 0; }
+  }
 }
 
 /* ============================================================================

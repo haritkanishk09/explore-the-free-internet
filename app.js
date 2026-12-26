@@ -1,5 +1,5 @@
 /* ============================================================================
-   EXPLORE THE FREE INTERNET — Application Engine
+   INTERNET ATLAS — Application Engine
    Pure Vanilla JS · Zero Dependencies · file:// & HTTP Compatible
    ============================================================================ */
 (function () {
@@ -230,6 +230,18 @@
     if (!url || url.startsWith('#/')) return '';
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
   }
+  // Security: allow ONLY safe http(s) URLs or internal hash routes (blocks javascript:/data:/vbscript:)
+  function safeUrl(url) {
+    if (!url) return '';
+    const u = String(url).trim();
+    if (u.startsWith('#/')) return u;
+    try {
+      const p = new URL(u);
+      return (p.protocol === 'https:' || p.protocol === 'http:') ? p.href : '';
+    } catch {
+      return '';
+    }
+  }
   function getFaviconUrl(dom) {
     if (!dom || dom.endsWith('.onion') || dom.includes(' ')) return '';
     return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=64`;
@@ -237,8 +249,23 @@
   function renderLogoHtml(letter, dom) {
     const fav = getFaviconUrl(dom);
     if (!fav) return esc(letter);
-    return `${esc(letter)}<img class="res-favicon-img" src="${esc(fav)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="if(this.naturalWidth>=16){this.classList.add('loaded')}else{this.remove()}" onerror="this.remove()" />`;
+    // Clean CSP-safe image (no inline onload/onerror JS!)
+    return `${esc(letter)}<img class="res-favicon-img" src="${esc(fav)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`;
   }
+  // Global capturing listener for favicon load/error (works smoothly with lazy-loading & strict CSP!)
+  document.addEventListener('load', e => {
+    const el = e.target;
+    if (el && el.tagName === 'IMG' && el.classList.contains('res-favicon-img')) {
+      if (el.naturalWidth >= 16) el.classList.add('loaded');
+      else el.remove();
+    }
+  }, true);
+  document.addEventListener('error', e => {
+    const el = e.target;
+    if (el && el.tagName === 'IMG' && el.classList.contains('res-favicon-img')) {
+      el.remove();
+    }
+  }, true);
   function highlight(text, query) {
     const safe = esc(text);
     if (!query) return safe;
@@ -923,9 +950,8 @@
               <span>Curated Open Web Atlas</span>
             </div>
             <h1 class="hero-title">
-              <span class="word-mask"><span class="word">Explore</span></span>
-              <span class="word-mask"><span class="word italic-accent">The Free</span></span><br/>
-              <span class="word-mask"><span class="word">Internet</span></span>
+              <span class="word-mask"><span class="word">Internet</span></span><br/>
+              <span class="word-mask"><span class="word italic-accent">Atlas</span></span>
             </h1>
             <p class="hero-subtitle">
               A timeless, thoughtfully organized directory gathering the finest free tools, streaming platforms,
@@ -1117,7 +1143,7 @@
         <div class="note-box ${esc(n.k)}">
           <div class="note-title">${esc(n.t)}</div>
           <div>${esc(n.b)}</div>
-          ${(n.x && n.x.length) ? `<div class="note-links">${n.x.map(lx => `<a class="note-link-pill" href="${esc(lx.u)}" ${lx.u.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(lx.l)}</a>`).join('')}</div>` : ''}
+          ${(n.x && n.x.length) ? `<div class="note-links">${n.x.map(lx => { const lu = safeUrl(lx.u); if (!lu) return ''; return `<a class="note-link-pill" href="${esc(lu)}" ${lu.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(lx.l)}</a>`; }).join('')}</div>` : ''}
         </div>
       `).join('');
     }
@@ -1167,7 +1193,7 @@
     const tocHtml = `
       <div class="toc-title">On This Page</div>
       ${data.sections.map(sec => {
-        return `<a href="javascript:void(0)" class="toc-link" data-jump="sec-${esc(sec.id)}"><span>${esc(sec.title)}</span></a>`;
+        return `<a href="#sec-${esc(sec.id)}" class="toc-link" data-jump="sec-${esc(sec.id)}"><span>${esc(sec.title)}</span></a>`;
       }).join('')}
     `;
 
@@ -1430,7 +1456,7 @@
             <span>Personal Collection · Stored Locally</span>
           </div>
           <h1 class="page-title">Saved Bookmarks</h1>
-          <p class="page-sub">Your personal shelf of favorite links from Explore The Free Internet. Export or import anytime as JSON.</p>
+          <p class="page-sub">Your personal shelf of favorite links from Internet Atlas. Export or import anytime as JSON.</p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
             <button class="btn btn-ghost" id="bmkExportBtn" type="button" ${items.length ? '' : 'disabled'}>Export JSON</button>
             <label class="btn btn-ghost" style="cursor:pointer">
@@ -1468,7 +1494,7 @@
       const blob = new Blob([JSON.stringify(state.bookmarks, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'explore-the-free-internet-bookmarks.json';
+      a.download = 'internet-atlas-bookmarks.json';
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('Bookmarks exported');
@@ -1635,7 +1661,9 @@
   }
 
   function launchWithCompass(url, title, isInternal) {
-    if (!url) return;
+    const cleanUrl = safeUrl(url);
+    if (!cleanUrl) return;
+    url = cleanUrl;
     closeCompass(true);
     const runId = compassRunId;
     window.__ETFI_PAUSE_CANVAS = true;
@@ -1840,13 +1868,16 @@
 
   function openLinkPreview(entry) {
     if (!entry || !entry.u) return;
+    const cleanMainUrl = safeUrl(entry.u);
+    if (!cleanMainUrl) return;
+    entry = { ...entry, u: cleanMainUrl };
     activePreviewEntry = entry;
     previewOpen = true;
     const cm = CAT_MAP[entry.c];
     const accent = entry.tint || (cm ? cm.accent : 'var(--accent)');
     const pvParsed = parseCardContent(entry.t, entry.d, entry.x);
     const letter = (pvParsed.title || entry.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
-    const isExt = !entry.int && entry.u.startsWith('http');
+    const isExt = !entry.int && cleanMainUrl.startsWith('http');
 
     const badges = [];
     if (entry.s) badges.push('<span class="badge badge-star">★ Top Pick</span>');
@@ -1863,9 +1894,11 @@
       <div class="preview-section-label">Official Source &amp; Community (${pvSocials.length})</div>
       <div class="preview-socials">
         ${pvSocials.map(ex => {
+          const su = safeUrl(ex.u);
+          if (!su) return '';
           const stype = inferSocialType(ex);
           const sm = SOCIAL_META[stype];
-          return `<a class="soc-pill soc-${esc(stype)}" href="${esc(ex.u)}" target="_blank" rel="noopener noreferrer" title="${esc(ex.u)}">${sm.svg}<span>${esc(ex.l || sm.label)}</span></a>`;
+          return `<a class="soc-pill soc-${esc(stype)}" href="${esc(su)}" target="_blank" rel="noopener noreferrer" title="${esc(su)}">${sm.svg}<span>${esc(ex.l || sm.label)}</span></a>`;
         }).join('')}
       </div>
     ` : '';
@@ -1873,7 +1906,7 @@
     const extrasHtml = pvOthers.length ? `
       <div class="preview-section-label">Related Mirrors &amp; Links (${pvOthers.length})</div>
       <div class="preview-extras">
-        ${pvOthers.map(ex => `<a class="extra-pill" href="${esc(ex.u)}" ${ex.u.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(ex.l)}</a>`).join('')}
+        ${pvOthers.map(ex => { const eu = safeUrl(ex.u); if (!eu) return ''; return `<a class="extra-pill" href="${esc(eu)}" ${eu.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(ex.l)}</a>`; }).join('')}
       </div>
     ` : '';
 
@@ -1883,7 +1916,7 @@
         ${entry.sub.slice(0, 8).map(sb => `
           <div class="sub-item-link">
             <span>↳</span>
-            ${sb.u ? `<a href="${esc(sb.u)}" ${sb.u.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(sb.t)}</a>` : `<span>${esc(sb.t)}</span>`}
+            ${sb.u && safeUrl(sb.u) ? `<a href="${esc(safeUrl(sb.u))}" ${safeUrl(sb.u).startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(sb.t)}</a>` : `<span>${esc(sb.t)}</span>`}
             ${sb.d ? `<span style="color:var(--ink-faint)">— ${esc(sb.d.slice(0, 90))}</span>` : ''}
           </div>
         `).join('')}
@@ -2058,7 +2091,7 @@
     searchBackdrop.setAttribute('aria-hidden', 'false');
     setTimeout(() => searchInput.focus(), 40);
     if (!window.__ETFI_SEARCH_INDEX) {
-      searchResults.innerHTML = `<div style="padding:28px;text-align:center;color:var(--ink-muted)">Loading search index across all 25 volumes…</div>`;
+      searchResults.innerHTML = `<div style="padding:28px;text-align:center;color:var(--ink-muted)">Loading search index across all volumes…</div>`;
       await ensureSearchIndex();
     }
     runSearch();
@@ -2277,4 +2310,102 @@
 
   window.addEventListener('hashchange', route);
   route();
+
+  /* --------------------------------------------------------------------------
+     CUSTOM ANIMATED CURSOR FOLLOWER (Desktop fine-pointer devices only)
+     -------------------------------------------------------------------------- */
+  (function initCustomCursor() {
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!canHover || reduce) return;
+
+    const dot = document.getElementById('curDot');
+    const ring = document.getElementById('curRing');
+    const labelEl = document.getElementById('curLabel');
+    if (!dot || !ring || !labelEl) return;
+
+    document.body.classList.add('has-custom-cursor');
+    let tx = window.innerWidth / 2, ty = window.innerHeight / 2;
+    let rx = tx, ry = ty;
+    let visible = false;
+    let curText = '';
+
+    function getCursorState(target) {
+      if (!target || !target.closest) return { mode: '', text: '' };
+      if (target.closest('input, textarea, select')) return { mode: 'text', text: '' };
+      const soc = target.closest('.soc-btn, .soc-pill');
+      if (soc) {
+        const cls = [...soc.classList].find(c => c.startsWith('soc-') && c !== 'soc-btn' && c !== 'soc-pill');
+        return { mode: 'pill', text: cls ? cls.slice(4).toUpperCase() : 'OPEN' };
+      }
+      if (target.closest('#themeToggle')) return { mode: 'pill', text: 'THEME' };
+      if (target.closest('#searchTrigger, .js-open-search')) return { mode: 'pill', text: 'SEARCH' };
+      if (target.closest('.js-copy, #pvCopyBtn')) return { mode: 'pill', text: 'COPY' };
+      if (target.closest('#pvOpenBtn')) return { mode: 'pill', text: 'LAUNCH' };
+      if (target.closest('.mini-card, .res-card')) return { mode: 'pill', text: 'PREVIEW' };
+      if (target.closest('.atlas-card')) return { mode: 'pill', text: 'EXPLORE' };
+      if (target.closest('#backToTop')) return { mode: 'pill', text: 'TOP' };
+      if (target.closest('a, button, .chip, .extra-pill, .orbit-chip, .search-result-row, .marquee-item')) {
+        return { mode: 'hover', text: '' };
+      }
+      return { mode: '', text: '' };
+    }
+
+    function applyState(mode, text) {
+      document.body.classList.toggle('cur-hover', mode === 'hover');
+      document.body.classList.toggle('cur-pill', mode === 'pill');
+      document.body.classList.toggle('cur-text', mode === 'text');
+      if (text !== curText) {
+        curText = text;
+        labelEl.textContent = text;
+      }
+    }
+
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      tx = e.clientX;
+      ty = e.clientY;
+      dot.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%)`;
+      if (!visible) {
+        visible = true;
+        rx = tx; ry = ty;
+        document.body.classList.add('cur-visible');
+      }
+      const st = getCursorState(e.target);
+      applyState(st.mode, st.text);
+    }, { passive: true });
+
+    window.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return;
+      document.body.classList.add('cur-down');
+      const rip = document.createElement('span');
+      rip.className = 'cur-ripple';
+      rip.style.left = e.clientX + 'px';
+      rip.style.top = e.clientY + 'px';
+      document.body.appendChild(rip);
+      setTimeout(() => rip.remove(), 540);
+    }, { passive: true });
+
+    window.addEventListener('pointerup', () => {
+      document.body.classList.remove('cur-down');
+    }, { passive: true });
+
+    window.addEventListener('blur', () => {
+      visible = false;
+      document.body.classList.remove('cur-visible', 'cur-down');
+    });
+
+    document.addEventListener('mouseleave', () => {
+      visible = false;
+      document.body.classList.remove('cur-visible', 'cur-down');
+    });
+
+    function loop() {
+      rx += (tx - rx) * 0.16;
+      ry += (ty - ry) * 0.16;
+      ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
 })();
