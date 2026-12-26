@@ -426,7 +426,7 @@
     resize();
     let t = 0;
     function frame() {
-      if (window.__ETFI_PAUSE_CANVAS) {
+      if (window.__ETFI_PAUSE_CANVAS || window.innerWidth <= 768) {
         requestAnimationFrame(frame);
         return;
       }
@@ -535,8 +535,15 @@
           revealObserver.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+    }, { threshold: 0.01, rootMargin: '0px 0px 80px 0px' });
     els.forEach(el => revealObserver.observe(el));
+    // Safety fallback so sections never stay stuck invisible on fast mobile scrolls
+    setTimeout(() => {
+      document.querySelectorAll('.reveal:not(.in)').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight + 200) el.classList.add('in');
+      });
+    }, 650);
   }
 
   function bindTiltCards() {
@@ -574,24 +581,57 @@
   }
 
   /* --------------------------------------------------------------------------
-     MOBILE SIDEBAR DRAWER
+     MOBILE SIDEBAR DRAWER (Top-level outside .app-shell — crystal clear, ZERO blur!)
      -------------------------------------------------------------------------- */
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const mobileDrawer = document.getElementById('mobileDrawer');
+  const mobileDrawerBody = document.getElementById('mobileDrawerBody');
+  const mobileDrawerClose = document.getElementById('mobileDrawerClose');
+
+  function populateMobileDrawer() {
+    if (!mobileDrawerBody) return;
+    mobileDrawerBody.innerHTML = GROUP_ORDER.map(g => `
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">${esc(g)}</div>
+        ${CATEGORIES.filter(c => c.group === g).map(c => `
+          <a href="#/cat/${c.slug}" class="sidebar-link ${c.slug === state.catSlug ? 'active' : ''}">
+            <span class="sidebar-link-left">
+              <span class="sidebar-dot" style="background:${c.accent}"></span>
+              <span>${esc(c.title)}</span>
+            </span>
+            <span class="sidebar-count">${formatNum(c.stats.links)}</span>
+          </a>
+        `).join('')}
+      </div>
+    `).join('');
+    mobileDrawerBody.querySelectorAll('a').forEach(a => a.addEventListener('click', closeDrawer));
+  }
+
+  function openDrawer() {
+    populateMobileDrawer();
+    if (mobileDrawer) {
+      mobileDrawer.classList.add('open');
+      mobileDrawer.setAttribute('aria-hidden', 'false');
+    }
+    sidebarBackdrop.classList.add('open');
+    sidebarBackdrop.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
   function closeDrawer() {
-    const sb = document.querySelector('.sidebar');
-    if (sb) sb.classList.remove('open');
+    if (mobileDrawer) {
+      mobileDrawer.classList.remove('open');
+      mobileDrawer.setAttribute('aria-hidden', 'true');
+    }
     sidebarBackdrop.classList.remove('open');
+    sidebarBackdrop.setAttribute('aria-hidden', 'true');
+    if (!previewOpen) document.body.style.overflow = '';
   }
   mobileMenuBtn.addEventListener('click', () => {
-    const sb = document.querySelector('.sidebar');
-    if (!sb) {
-      location.hash = '#/cat/privacy';
-      return;
-    }
-    sb.classList.toggle('open');
-    sidebarBackdrop.classList.toggle('open');
+    if (mobileDrawer && mobileDrawer.classList.contains('open')) closeDrawer();
+    else openDrawer();
   });
+  if (mobileDrawerClose) mobileDrawerClose.addEventListener('click', closeDrawer);
   sidebarBackdrop.addEventListener('click', closeDrawer);
 
   /* --------------------------------------------------------------------------
@@ -615,75 +655,6 @@
         (k === 'bookmarks' && state.view === 'bookmarks') ||
         (k === 'guide' && state.view === 'cat' && state.catSlug === 'beginners-guide');
       a.classList.toggle('active', active);
-    });
-  }
-
-  /* --------------------------------------------------------------------------
-     OPTIONAL LIVE LINK STATUS INTEGRATION (Cloudflare D1 Worker)
-     -------------------------------------------------------------------------- */
-  const statusCache = Object.create(null);
-  const statusInflight = Object.create(null);
-
-  function getStatusMeta(url, catSlug) {
-    if (!url || !catSlug) return null;
-    const catMap = statusCache[catSlug];
-    if (!catMap || !catMap[url]) return null;
-    const [st, code, latency, checkedAt] = catMap[url];
-    if (!st || st === 'unchecked') return null;
-    return { st, code, latency, checkedAt };
-  }
-
-  function renderStatusBadge(meta) {
-    if (!meta) return '';
-    const labels = {
-      online: meta.latency ? `Online · ${meta.latency}ms` : 'Online',
-      blocked: meta.code ? `Protected (${meta.code})` : 'Protected',
-      dead: meta.code ? `Offline (${meta.code})` : 'Offline',
-      tor: 'Tor (.onion)',
-    };
-    const lbl = labels[meta.st] || meta.st;
-    return `<span class="badge badge-status ${esc(meta.st)}" title="Checked via Cloudflare D1"><span class="status-dot"></span>${esc(lbl)}</span>`;
-  }
-
-  async function fetchCategoryStatus(catSlug) {
-    const api = (window.__ETFI_STATUS_API || '').trim().replace(/\/+$/, '');
-    if (!api || !catSlug) return null;
-    if (statusCache[catSlug]) return statusCache[catSlug];
-    if (statusInflight[catSlug]) return statusInflight[catSlug];
-
-    statusInflight[catSlug] = fetch(`${api}/api/status?cat=${encodeURIComponent(catSlug)}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(payload => {
-        if (payload && payload.map) {
-          statusCache[catSlug] = payload.map;
-          return payload.map;
-        }
-        return null;
-      })
-      .catch(() => null)
-      .finally(() => { delete statusInflight[catSlug]; });
-    return statusInflight[catSlug];
-  }
-
-  function hydrateLiveStatusBadges(catSlug, rootEl) {
-    if (!window.__ETFI_STATUS_API || !catSlug || !rootEl) return;
-    fetchCategoryStatus(catSlug).then(map => {
-      if (!map || state.catSlug !== catSlug) return;
-      rootEl.querySelectorAll('.res-card[data-url]').forEach(card => {
-        const u = card.getAttribute('data-url');
-        const meta = getStatusMeta(u, catSlug);
-        if (!meta) return;
-        let badgesRow = card.querySelector('.res-badges');
-        if (!badgesRow) {
-          badgesRow = document.createElement('div');
-          badgesRow.className = 'res-badges';
-          const head = card.querySelector('.res-head');
-          if (head) head.insertAdjacentElement('afterend', badgesRow);
-        }
-        const existing = badgesRow.querySelector('.badge-status');
-        if (existing) existing.remove();
-        badgesRow.insertAdjacentHTML('beforeend', renderStatusBadge(meta));
-      });
     });
   }
 
@@ -816,8 +787,6 @@
     if (item.p && item.p.length) {
       item.p.slice(0, 3).forEach(pl => badges.push(`<span class="badge badge-plat">${esc(pl)}</span>`));
     }
-    const liveStatus = getStatusMeta(url, catSlug);
-    if (liveStatus) badges.push(renderStatusBadge(liveStatus));
 
     // Render slash-separated title items as sleek rounded chips (no ugly raw slashes!)
     const altChipsHtml = (!compact && parsed.titleAlts.length)
@@ -1355,7 +1324,6 @@
 
     bindCardActions(host);
     setupTocScrollspy(tocEl);
-    hydrateLiveStatusBadges(slug, host);
 
     if (anchor) {
       setTimeout(() => {
@@ -1951,8 +1919,6 @@
     if (entry.n) badges.push('<span class="badge badge-new">✦ New</span>');
     if (entry.int) badges.push('<span class="badge badge-ref">Atlas Guide</span>');
     (entry.p || []).forEach(pl => badges.push(`<span class="badge badge-plat">${esc(pl)}</span>`));
-    const pvStatus = getStatusMeta(entry.u, entry.c);
-    if (pvStatus) badges.push(renderStatusBadge(pvStatus));
 
     const pvAllExtras = entry.x || [];
     const pvSocials = pvAllExtras.filter(isSocialLink);

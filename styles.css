@@ -1716,42 +1716,6 @@ img, svg {
   color: var(--ink-muted);
 }
 
-/* Live Link Health Status Badges (populated when window.__ETFI_STATUS_API is set) */
-.badge-status {
-  gap: 5px;
-  font-weight: 700;
-}
-.badge-status .status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  display: inline-block;
-}
-.badge-status.online {
-  background: var(--emerald-soft);
-  color: var(--emerald);
-  border: 1px solid color-mix(in srgb, var(--emerald) 30%, transparent);
-}
-.badge-status.online .status-dot {
-  box-shadow: 0 0 6px var(--emerald);
-}
-.badge-status.blocked {
-  background: var(--gold-soft);
-  color: var(--gold);
-  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
-}
-.badge-status.dead {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
-}
-.badge-status.tor {
-  background: rgba(124, 92, 191, 0.14);
-  color: #9b7de0;
-  border: 1px solid rgba(124, 92, 191, 0.3);
-}
-
 .res-footer {
   margin-top: auto;
   padding-top: 10px;
@@ -2349,20 +2313,81 @@ img, svg {
   to { opacity: 0; transform: translateY(10px); }
 }
 
-/* Mobile Sidebar Backdrop */
+/* Mobile Sidebar Backdrop & Top-Level Drawer (NEVER blurred by backdrop!) */
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 950;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
+  z-index: 1050;
+  background: rgba(8, 10, 16, 0.56);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
+  visibility: hidden;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
 }
 .sidebar-backdrop.open {
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
+}
+
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  height: 100dvh;
+  width: min(312px, 84vw);
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+  transform: translate3d(-104%, 0, 0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mobile-drawer.open {
+  transform: translate3d(0, 0, 0);
+}
+.mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  flex-shrink: 0;
+}
+.mobile-drawer-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--ink);
+  line-height: 1;
+}
+.mobile-drawer-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.mobile-drawer-close:active {
+  transform: scale(0.92);
+  border-color: var(--accent);
+}
+.mobile-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 12px 28px;
 }
 
 /* ============================================================================
@@ -2878,32 +2903,53 @@ img, svg {
   .cat-layout {
     grid-template-columns: 1fr;
   }
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    height: 100vh;
-    width: min(300px, 84vw);
-    z-index: 1000;
-    transform: translateX(-100%);
-    box-shadow: var(--shadow-lg);
-    padding-top: 24px;
+  /* Inline desktop sidebar hidden on tablets/phones — use crisp top-level #mobileDrawer instead */
+  .cat-layout > .sidebar {
+    display: none;
   }
-  .sidebar.open {
-    transform: translateX(0);
+}
+
+@media (hover: none) {
+  .res-card, .atlas-card {
+    transform-style: flat !important;
+  }
+  .res-card:hover, .atlas-card:hover {
+    transform: none !important;
+  }
+  .res-card:hover::before, .atlas-card:hover::before {
+    opacity: 0 !important;
+  }
+  .res-card:active, .atlas-card:active {
+    transform: scale(0.985) !important;
   }
 }
 
 @media (max-width: 768px) {
   :root {
-    --nav-h: 60px;
+    --nav-h: 58px;
   }
-  body {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  /* Eliminate heavy full-screen grain filter & heavy blurs on phones for silky 60fps */
+  .grain-overlay {
+    display: none;
+  }
+  .site-header {
+    padding: 0 12px;
+    background: var(--bg-elev);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  /* Search already lives in the floating bottom bar on phones — keep header super spacious! */
+  .site-header .search-trigger {
+    display: none;
   }
   .mobile-bottom-nav {
     display: flex;
+    background: var(--bg-elev);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
   .site-footer {
     padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
@@ -2919,41 +2965,64 @@ img, svg {
     width: calc(100% - 28px);
     align-items: center;
   }
-  .site-header {
-    padding: 0 12px;
-  }
   .brand-name {
-    font-size: 18px;
+    font-size: 17.5px;
   }
   .brand-crest {
-    width: 32px;
-    height: 32px;
+    width: 31px;
+    height: 31px;
+  }
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+  }
+  .mobile-menu-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .cat-main {
+    padding: 16px 14px 48px;
   }
   .links-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 11px;
   }
   .atlas-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 11px;
+  }
+  .res-card {
+    padding: 15px 14px 13px;
+    border-radius: 16px;
   }
   .cat-hero {
-    padding: 20px 18px;
-    border-radius: 20px;
+    padding: 18px 16px;
+    border-radius: 18px;
+    margin-bottom: 16px;
   }
   .cat-hero-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
   }
+  /* Unstick category toolbar on phones so cards get the full screen height! */
   .cat-toolbar {
+    position: relative;
+    top: 0;
     padding: 10px;
     gap: 8px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .toolbar-search {
     min-width: 100%;
     max-width: 100%;
+  }
+  .toolbar-search input {
+    height: 40px;
+    font-size: 14px;
   }
   .toolbar-controls {
     width: 100%;
@@ -2991,26 +3060,29 @@ img, svg {
   .preview-backdrop {
     align-items: flex-end;
     padding: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(8, 10, 16, 0.62);
   }
   .preview-modal {
     max-width: 100%;
-    max-height: 90vh;
+    max-height: 90dvh;
     border-radius: 26px 26px 0 0;
     border-bottom: 0;
-    padding-bottom: env(safe-area-inset-bottom, 12px);
-    transform: translateY(100%);
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    transform: translate3d(0, 100%, 0);
   }
   .preview-backdrop.open .preview-modal {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
   .preview-handle {
     display: block;
   }
   .preview-hero {
-    padding: 16px 18px 16px;
+    padding: 14px 18px 14px;
   }
   .preview-body {
-    padding: 16px 18px 22px;
+    padding: 16px 18px 20px;
   }
   .preview-actions {
     grid-template-columns: 1fr 1fr;
@@ -3025,11 +3097,17 @@ img, svg {
   .modal-backdrop:not(.preview-backdrop) {
     padding: 0;
     align-items: flex-end;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(8, 10, 16, 0.62);
   }
   .search-modal {
-    max-height: 92vh;
+    max-height: 90dvh;
     border-radius: 24px 24px 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 8px);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .search-modal-input {
+    font-size: 16px; /* Prevents iOS auto-zoom on input focus! */
   }
   .res-inspect-hint {
     display: none;
@@ -3037,6 +3115,12 @@ img, svg {
   .res-actions .icon-act {
     width: 36px;
     height: 36px;
+  }
+  .marquee-band {
+    margin-bottom: 36px;
+  }
+  .group-block {
+    margin-bottom: 42px;
   }
 }
 

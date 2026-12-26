@@ -1,13 +1,10 @@
-# Local archived source HTML files (kept locally, excluded from public repo)
+# Local archived source HTML files & sync helper (kept locally, excluded from public repo)
 source-html/
+tools/
+sync-report.md
 
-# Dependencies & Wrangler local state
+# Dependencies & temp files
 node_modules/
-link-checker/node_modules/
-link-checker/.wrangler/
-.wrangler/
-
-# Secrets & env files
 .env
 .env.*
 .dev.vars
