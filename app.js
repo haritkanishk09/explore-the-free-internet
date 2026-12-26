@@ -56,6 +56,54 @@
     external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
   };
 
+  // Crisp official SVG brand icons for community & repository links
+  const SOCIAL_META = {
+    github: {
+      label: 'GitHub',
+      color: '#6e7681',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>',
+    },
+    discord: {
+      label: 'Discord',
+      color: '#5865F2',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.43 2.86a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.26a18.27 18.27 0 0 0-5.48 0c-.16-.4-.41-.88-.62-1.26a.08.08 0 0 0-.08-.04c-1.7.29-3.33.8-4.88 1.51a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01c.12.1.25.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg>',
+    },
+    telegram: {
+      label: 'Telegram',
+      color: '#26A5E4',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.93 4.02a1.2 1.2 0 0 0-1.27-.18L2.86 11.1c-.87.35-.83 1.6.07 1.88l4.53 1.42 1.75 5.4c.23.7 1.1.9 1.61.37l2.53-2.64 4.78 3.51c.66.49 1.61.13 1.78-.68l2.9-14.95a1.2 1.2 0 0 0-.88-1.39zm-4.18 4.44-7.24 6.6-.29 3.09-1.4-4.3 8.93-5.39z"/></svg>',
+    },
+    reddit: {
+      label: 'Reddit',
+      color: '#FF4500',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.1a2.2 2.2 0 0 0-3.7-1.6 10.6 10.6 0 0 0-5.7-1.8l1-4.6 3.2.7a1.6 1.6 0 1 0 .2-1l-3.6-.8a.6.6 0 0 0-.7.4l-1.1 5.2a10.7 10.7 0 0 0-5.8 1.8A2.2 2.2 0 1 0 3.3 14c0 .3 0 .5.1.8a5.8 5.8 0 0 0 0 .8c0 3.4 3.9 6.2 8.7 6.2s8.7-2.8 8.7-6.2a5.8 5.8 0 0 0 0-.8c.1-.3.2-.5.2-.7zm-13.5 1.4a1.4 1.4 0 1 1 2.8 0 1.4 1.4 0 0 1-2.8 0zm7.6 3.8a4.7 4.7 0 0 1-8.2 0 .5.5 0 0 1 .7-.6 3.8 3.8 0 0 0 6.8 0 .5.5 0 0 1 .7.6zm-.6-2.4a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>',
+    },
+    x: {
+      label: 'X',
+      color: '#6e7681',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z"/></svg>',
+    },
+    gitlab: {
+      label: 'GitLab',
+      color: '#FC6D26',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m22.65 14.39-1.4-4.3a.8.8 0 0 0-.08-.19L18.7 2.25a.65.65 0 0 0-1.24 0l-2.46 7.57H9L6.54 2.25a.65.65 0 0 0-1.24 0L2.83 9.9a.8.8 0 0 0-.08.19l-1.4 4.3a1.2 1.2 0 0 0 .44 1.34l9.65 7a.9.9 0 0 0 1.12 0l9.65-7a1.2 1.2 0 0 0 .44-1.34z"/></svg>',
+    },
+    code: {
+      label: 'Source',
+      color: '#2185D0',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    },
+    chat: {
+      label: 'Chat',
+      color: '#1e7e5c',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    },
+  };
+
+  function isSocialLink(ex) {
+    return Boolean(ex && ex.i && SOCIAL_META[ex.i]);
+  }
+
   function icon(name, size = 18, extraAttrs = '') {
     const body = ICONS[name] || ICONS.globe;
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extraAttrs}>${body}</svg>`;
@@ -729,7 +777,34 @@
       ? `<div class="res-meta-chips">${parsed.descTags.slice(0, 5).map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}${parsed.descTags.length > 5 ? `<span class="meta-tag-chip">+${parsed.descTags.length - 5}</span>` : ''}</div>`
       : '';
 
-    const extras = (item.x || []).slice(0, compact ? 3 : 5).map(ex => {
+    // Separate official community/repo icon links from related site/mirror pills
+    const allExtras = item.x || [];
+    const socialLinks = allExtras.filter(isSocialLink);
+    const otherExtras = allExtras.filter(ex => !isSocialLink(ex));
+
+    // Render branded community/repo icon buttons (GitHub, Discord, Telegram, Reddit, X, GitLab, Source)
+    const socialRowHtml = (!compact && socialLinks.length)
+      ? `<div class="res-social-row">${socialLinks.map(ex => {
+          const sm = SOCIAL_META[ex.i];
+          const exDom = extractDomain(ex.u);
+          const sPayload = esc(JSON.stringify({
+            t: `${parsed.title} — ${sm.label}`,
+            u: ex.u,
+            d: `Official ${sm.label} link for ${parsed.title}${parsed.summary ? ' · ' + parsed.summary : ''}`,
+            dom: exDom,
+            c: catSlug || '',
+            s: 0,
+            int: 0,
+            p: [],
+            x: [],
+            sub: [],
+            tint: sm.color,
+          }));
+          return `<button class="soc-btn soc-${esc(ex.i)} js-extra-preview" type="button" data-preview='${sPayload}' title="${esc(sm.label)} · ${esc(exDom)}" aria-label="${esc(parsed.title)} on ${esc(sm.label)}">${sm.svg}</button>`;
+        }).join('')}</div>`
+      : '';
+
+    const extras = otherExtras.slice(0, compact ? 3 : 5).map(ex => {
       const exExt = ex.u && !ex.int && ex.u.startsWith('http');
       const exDom = exExt ? extractDomain(ex.u) : '';
       const exPayload = esc(JSON.stringify({
@@ -747,8 +822,8 @@
       }));
       return `<button class="extra-pill js-extra-preview" type="button" data-preview='${exPayload}' title="Preview ${esc(ex.l)}">${esc(ex.l)}</button>`;
     }).join('');
-    const moreExtras = (item.x || []).length > (compact ? 3 : 5)
-      ? `<span class="badge badge-plat">+${(item.x || []).length - (compact ? 3 : 5)}</span>` : '';
+    const moreExtras = otherExtras.length > (compact ? 3 : 5)
+      ? `<span class="badge badge-plat">+${otherExtras.length - (compact ? 3 : 5)}</span>` : '';
 
     const fullPayload = esc(JSON.stringify({
       t: item.t,
@@ -791,6 +866,7 @@
         ${altChipsHtml}
         ${parsed.summary ? `<p class="res-desc">${esc(parsed.summary)}</p>` : ''}
         ${descTagsHtml}
+        ${socialRowHtml}
         <div class="res-footer">
           <div class="res-extras-wrap">${extras}${moreExtras}</div>
           ${url ? `<span class="res-inspect-hint">Preview ${icon('arrowUpRight', 12)}</span>` : ''}
@@ -1811,10 +1887,24 @@
     const pvStatus = getStatusMeta(entry.u, entry.c);
     if (pvStatus) badges.push(renderStatusBadge(pvStatus));
 
-    const extrasHtml = (entry.x && entry.x.length) ? `
-      <div class="preview-section-label">Related Mirrors &amp; Links (${entry.x.length})</div>
+    const pvAllExtras = entry.x || [];
+    const pvSocials = pvAllExtras.filter(isSocialLink);
+    const pvOthers = pvAllExtras.filter(ex => !isSocialLink(ex));
+
+    const socialsHtml = pvSocials.length ? `
+      <div class="preview-section-label">Official Source &amp; Community (${pvSocials.length})</div>
+      <div class="preview-socials">
+        ${pvSocials.map(ex => {
+          const sm = SOCIAL_META[ex.i];
+          return `<a class="soc-pill soc-${esc(ex.i)}" href="${esc(ex.u)}" target="_blank" rel="noopener noreferrer" title="${esc(ex.u)}">${sm.svg}<span>${esc(ex.l || sm.label)}</span></a>`;
+        }).join('')}
+      </div>
+    ` : '';
+
+    const extrasHtml = pvOthers.length ? `
+      <div class="preview-section-label">Related Mirrors &amp; Links (${pvOthers.length})</div>
       <div class="preview-extras">
-        ${entry.x.map(ex => `<a class="extra-pill" href="${esc(ex.u)}" ${ex.u.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(ex.l)}</a>`).join('')}
+        ${pvOthers.map(ex => `<a class="extra-pill" href="${esc(ex.u)}" ${ex.u.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(ex.l)}</a>`).join('')}
       </div>
     ` : '';
 
@@ -1873,6 +1963,7 @@
             <svg width="19" height="19" viewBox="0 0 24 24" fill="${bmk ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.bookmark}</svg>
           </button>
         </div>
+        ${socialsHtml}
         ${extrasHtml}
         ${subsHtml}
       </div>

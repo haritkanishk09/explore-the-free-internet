@@ -1768,6 +1768,101 @@ img, svg {
   gap: 5px;
   align-items: center;
 }
+/* Branded Official Source & Community Icon Buttons (GitHub, Discord, Reddit, Telegram, X, GitLab) */
+.res-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.soc-btn {
+  --soc-color: var(--ink-2);
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  transition: transform 0.28s var(--ease-spring), color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.22s;
+  -webkit-tap-highlight-color: transparent;
+}
+.soc-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.soc-btn:hover {
+  color: var(--soc-color);
+  border-color: color-mix(in srgb, var(--soc-color) 48%, var(--border));
+  background: color-mix(in srgb, var(--soc-color) 12%, var(--surface));
+  transform: translateY(-2px) scale(1.1);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--soc-color) 20%, transparent);
+}
+.soc-btn.soc-github { --soc-color: var(--ink); }
+.soc-btn.soc-discord { --soc-color: #5865F2; }
+.soc-btn.soc-telegram { --soc-color: #26A5E4; }
+.soc-btn.soc-reddit { --soc-color: #FF4500; }
+.soc-btn.soc-x { --soc-color: var(--ink); }
+.soc-btn.soc-gitlab { --soc-color: #FC6D26; }
+.soc-btn.soc-code { --soc-color: #2185D0; }
+.soc-btn.soc-chat { --soc-color: var(--emerald); }
+
+/* Labeled community pills inside the Floating Preview Window */
+.preview-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.soc-pill {
+  --soc-color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  transition: transform 0.25s var(--ease-spring), color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.soc-pill svg {
+  width: 15px;
+  height: 15px;
+  color: var(--soc-color);
+  flex-shrink: 0;
+}
+.soc-pill:hover {
+  color: var(--soc-color);
+  border-color: color-mix(in srgb, var(--soc-color) 55%, var(--border));
+  background: color-mix(in srgb, var(--soc-color) 11%, var(--surface));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--soc-color) 18%, transparent);
+}
+.soc-pill.soc-github { --soc-color: var(--ink); }
+.soc-pill.soc-discord { --soc-color: #5865F2; }
+.soc-pill.soc-telegram { --soc-color: #26A5E4; }
+.soc-pill.soc-reddit { --soc-color: #FF4500; }
+.soc-pill.soc-x { --soc-color: var(--ink); }
+.soc-pill.soc-gitlab { --soc-color: #FC6D26; }
+.soc-pill.soc-code { --soc-color: #2185D0; }
+.soc-pill.soc-chat { --soc-color: var(--emerald); }
+
+@media (max-width: 768px) {
+  .soc-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .soc-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+}
 .res-inspect-hint {
   margin-left: auto;
   display: inline-flex;
