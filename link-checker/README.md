@@ -46,12 +46,25 @@ npm run deploy
 Get-ChildItem seed\*.sql | Sort-Object Name | ForEach-Object { npx wrangler d1 execute etfi-links-db --remote --file="$($_.FullName)" }
 ```
 
-## Optional: Manual Trigger Secret
-To enable `POST /api/check-batch`:
-```bash
-npx wrangler secret put ADMIN_TOKEN
-```
-Never paste secrets into chat or commit them to git.
+## Private Admin Backend UI (`/admin`)
+Your Worker serves a private **Link Health Vault** dashboard at:
+`https://etfi-link-checker.<your-subdomain>.workers.dev/admin`
+
+It is **not linked anywhere** on the public website and stays locked behind a secret token + signed `HttpOnly; SameSite=Strict; Secure` cookie (7-day session).
+
+1. Set your private secret password/token (never commit or share it):
+   ```bash
+   npx wrangler secret put ADMIN_TOKEN
+   ```
+2. Open `/admin`, enter your `ADMIN_TOKEN`, and you can:
+   - View **KPI counts** (Dead, Protected, Online, Unchecked, Tor, Total) + health bar
+   - Browse **categorized dead links** sorted with the most broken categories first
+   - Search by URL, domain, title, or error
+   - **Recheck** any link live, **Check Next 25 Now**, **Mark OK**, or **Delete** from D1
+   - **Export CSV / JSON** of dead links grouped by category
+   - Inspect recent automatic cron check runs
+
+*(Extra layer — optional: protect `/admin*` with **Cloudflare Access / Zero Trust** email OTP for double authentication.)*
 
 ## Connect Live Badges to Your Website
 Once deployed, copy your Worker URL (e.g., `https://etfi-link-checker.<your-subdomain>.workers.dev`) and set it in `../index.html`:
