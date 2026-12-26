@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Explore The Free Internet — Curated Directory &amp; Atlas</title>
+  <meta name="description" content="Explore The Free Internet is a modern, richly organized atlas of free web resources, tools, media, learning, privacy guides, and open-source software." />
+  <meta name="theme-color" content="#f6f2ea" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23171c26' stroke='%23d9a45b' stroke-width='3'/%3E%3Cpath d='M32 10 L39 28 L54 32 L39 36 L32 54 L25 36 L10 32 L25 28 Z' fill='%23d9a45b'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23171c26'/%3E%3C/svg%3E" />
+
+  <!-- Classic Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Set theme immediately to prevent flash -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('etfi-theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Scroll progress ribbon -->
+  <div class="scroll-ribbon" id="scrollRibbon" aria-hidden="true"></div>
+
+  <!-- Ambient animated constellation / meridian canvas & warm grain -->
+  <canvas id="atlas-canvas" aria-hidden="true"></canvas>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header class="site-header" id="siteHeader">
+      <div class="header-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open category menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <a href="#/" class="brand" aria-label="Explore The Free Internet Home">
+          <span class="brand-crest" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.22"/>
+              <circle cx="12" cy="12" r="1.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Explore The Free Internet</span>
+            <span class="brand-tagline">Modern Classic Web Atlas</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#/" class="nav-pill" data-nav="home">Atlas</a>
+        <a href="#/all" class="nav-pill" data-nav="all">All Links</a>
+        <a href="#/top-picks" class="nav-pill" data-nav="top-picks">Top Picks</a>
+        <a href="#/bookmarks" class="nav-pill" data-nav="bookmarks">
+          Bookmarks <span class="badge-dot" id="navBookmarkCount">0</span>
+        </a>
+        <a href="#/cat/beginners-guide" class="nav-pill" data-nav="guide">Guide</a>
+      </nav>
+
+      <div class="header-right">
+        <button class="search-trigger" id="searchTrigger" type="button" aria-label="Search all links (Ctrl+K)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          <span class="search-label">Search the atlas…</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle day and night theme" title="Toggle Day / Night (T)">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic View Outlet -->
+    <main class="main-content" id="appRoot"></main>
+
+    <!-- Classic Editorial Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand">Explore The Free Internet</div>
+          <p class="footer-note">A curated, ad-free atlas of open knowledge, media, privacy, and creative tools. No files are hosted on this site.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#/">Atlas Home</a>
+          <a href="#/all">Master Directory</a>
+          <a href="#/top-picks">Top Picks</a>
+          <a href="#/bookmarks">Saved Bookmarks</a>
+          <a href="#/cat/unsafe">Safety Reference</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Sidebar Drawer Overlay -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Command Palette Global Search Modal -->
+  <div class="modal-backdrop" id="searchBackdrop" aria-hidden="true">
+    <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search Explore The Free Internet">
+      <div class="search-modal-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--accent);flex-shrink:0"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input class="search-modal-input" id="searchInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search 28,000+ links, tools, sites, or categories…" />
+        <button class="kbd" id="searchCloseBtn" type="button" aria-label="Close search">ESC</button>
+      </div>
+      <div class="search-modal-filters" id="searchFilterBar">
+        <button class="chip active" data-sfilter="all" type="button">All</button>
+        <button class="chip" data-sfilter="star" type="button">★ Top Picks</button>
+        <button class="chip" data-sfilter="index" type="button">Indexes</button>
+        <button class="chip" data-sfilter="new" type="button">✦ New</button>
+      </div>
+      <div class="search-modal-body" id="searchResults"></div>
+      <div class="search-modal-foot">
+        <div class="foot-hints">
+          <span><span class="kbd">↑↓</span> Navigate</span>
+          <span><span class="kbd">↵</span> Open</span>
+          <span><span class="kbd">T</span> Theme</span>
+        </div>
+        <span id="searchCountLabel">Type to search…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Back-to-Top Button with SVG Progress Ring -->
+  <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top">
+    <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="none" stroke="var(--border)" stroke-width="2"/>
+      <circle id="progressRing" cx="24" cy="24" r="21" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="131.95"/>
+    </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+  <!-- Mobile Floating Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+    <a href="#/" class="mbn-item" data-mbn="home">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>
+      <span>Atlas</span>
+    </a>
+    <a href="#/all" class="mbn-item" data-mbn="all">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      <span>All</span>
+    </a>
+    <button class="mbn-item mbn-search-fab" id="mbnSearchBtn" type="button" aria-label="Search atlas">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+    </button>
+    <a href="#/top-picks" class="mbn-item" data-mbn="top-picks">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Top</span>
+    </a>
+    <a href="#/bookmarks" class="mbn-item" data-mbn="bookmarks">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      <span>Saved</span>
+      <span class="mbn-badge" id="mbnBookmarkCount">0</span>
+    </a>
+  </nav>
+
+  <!-- Animated Floating Link Preview Window -->
+  <div class="modal-backdrop preview-backdrop" id="linkPreviewBackdrop" aria-hidden="true">
+    <div class="preview-modal" id="linkPreviewModal" role="dialog" aria-modal="true" aria-label="Link preview">
+      <div class="preview-handle" aria-hidden="true"></div>
+      <div id="linkPreviewContent"></div>
+    </div>
+  </div>
+
+  <!-- Signature Compass Portal Animation Overlay (Open Website + Broken-Needle Copy Binding) -->
+  <div class="compass-portal" id="compassPortal" aria-hidden="true">
+    <div class="compass-portal-bg"></div>
+    <div class="compass-stage" id="compassStage">
+      <div class="compass-halo"></div>
+      <div class="compass-shockwave"></div>
+      <div class="compass-shockwave sw2"></div>
+      <div class="compass-flash"></div>
+      <div class="compass-sparks" id="compassSparks"></div>
+      <svg class="portal-astrolabe" viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true">
+        <defs>
+          <radialGradient id="portalGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="currentColor" stop-opacity="0.32"/>
+            <stop offset="60%" stop-color="currentColor" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="176" fill="url(#portalGlowGrad)" stroke="none"/>
+        <g class="p-ring-outer">
+          <circle cx="200" cy="200" r="184" stroke-width="1.2" stroke-dasharray="3 7"/>
+          <circle cx="200" cy="200" r="170" stroke-width="1.1"/>
+          <line x1="200" y1="16" x2="200" y2="38" stroke-width="2.2"/>
+          <line x1="200" y1="362" x2="200" y2="384" stroke-width="2.2"/>
+          <line x1="16" y1="200" x2="38" y2="200" stroke-width="2.2"/>
+          <line x1="362" y1="200" x2="384" y2="200" stroke-width="2.2"/>
+          <line x1="70" y1="70" x2="84" y2="84" stroke-width="1.4"/>
+          <line x1="330" y1="70" x2="316" y2="84" stroke-width="1.4"/>
+          <line x1="70" y1="330" x2="84" y2="316" stroke-width="1.4"/>
+          <line x1="330" y1="330" x2="316" y2="316" stroke-width="1.4"/>
+        </g>
+        <g class="p-ring-mid">
+          <circle cx="200" cy="200" r="128" stroke-width="1.3"/>
+          <ellipse cx="200" cy="200" rx="128" ry="52" stroke-width="1"/>
+          <ellipse cx="200" cy="200" rx="52" ry="128" stroke-width="1"/>
+        </g>
+        <g class="p-ring-inner">
+          <circle cx="200" cy="200" r="78" stroke-width="1.1" stroke-dasharray="6 4"/>
+          <circle cx="200" cy="200" r="46" stroke-width="1.2"/>
+        </g>
+        <!-- Whole Spinning Needle (Open Website mode) -->
+        <g class="p-needle-whole" id="pNeedleWhole">
+          <polygon points="200,44 217,200 200,226 183,200" fill="currentColor" fill-opacity="0.42" stroke-width="1.8"/>
+          <polygon points="200,356 217,200 200,174 183,200" fill="currentColor" fill-opacity="0.1" stroke-width="1.3"/>
+          <circle cx="200" cy="200" r="11" fill="var(--bg)" stroke-width="2.4"/>
+          <circle cx="200" cy="200" r="4" fill="currentColor"/>
+        </g>
+        <!-- Broken Needle Halves that Bind Together (Copy Link mode) -->
+        <g class="p-needle-broken" id="pNeedleBroken">
+          <g class="p-half-top">
+            <polygon points="200,44 217,196 205,204 198,195 191,203 183,196" fill="currentColor" fill-opacity="0.45" stroke-width="1.8"/>
+          </g>
+          <g class="p-half-bottom">
+            <polygon points="200,356 183,204 191,197 198,205 205,196 217,204" fill="currentColor" fill-opacity="0.16" stroke-width="1.5"/>
+          </g>
+          <!-- Glowing weld seam / star appearing when halves bind -->
+          <g class="p-weld-seam">
+            <line x1="176" y1="200" x2="224" y2="200" stroke="#fff4d6" stroke-width="3" stroke-linecap="round"/>
+            <path d="M200 176 L205 195 L224 200 L205 205 L200 224 L195 205 L176 200 L195 195 Z" fill="#fff4d6" stroke="none"/>
+          </g>
+          <circle class="p-pivot" cx="200" cy="200" r="10" fill="var(--bg)" stroke-width="2.2"/>
+          <circle class="p-pivot-core" cx="200" cy="200" r="3.6" fill="#fff4d6" stroke="none"/>
+        </g>
+      </svg>
+    </div>
+    <div class="compass-caption">
+      <div class="compass-status" id="compassStatus">Charting course…</div>
+      <div class="compass-sub" id="compassSub"></div>
+      <div class="compass-actions" id="compassActions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Data Registry + Manifest (works via file:// AND HTTP/HTTPS!) -->
+  <script>
+    window.__ETFI_CACHE = Object.create(null);
+    window.__ETFI_REGISTER = function (slug, data) {
+      window.__ETFI_CACHE[slug] = data;
+    };
+    // Optional: paste your deployed Cloudflare D1 Worker URL here to show live link status badges
+    // Example: window.__ETFI_STATUS_API = 'https://etfi-link-checker.your-subdomain.workers.dev';
+    window.__ETFI_STATUS_API = '';
+  </script>
+  <script src="data/manifest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
