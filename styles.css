@@ -1,5 +1,5 @@
 /* ============================================================================
-   INTERNET ATLAS — Modern Classic Editorial Atlas
+   FREE INTERNET ATLAS — Modern Classic Editorial Atlas
    Theme: Warm Parchment & Ink (Day)  /  Obsidian Library & Brass (Night)
    ============================================================================ */
 
@@ -2371,9 +2371,13 @@ img, svg {
    FOOTER & BACK TO TOP
    ============================================================================ */
 .site-footer {
+  display: none;
   border-top: 1px solid var(--border);
   background: var(--bg-elev);
   padding: 40px clamp(20px, 4vw, 48px);
+}
+body.is-home .site-footer {
+  display: block;
 }
 .footer-inner {
   max-width: 1280px;

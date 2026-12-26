@@ -1,5 +1,5 @@
 /* ============================================================================
-   INTERNET ATLAS — Application Engine
+   FREE INTERNET ATLAS — Application Engine
    Pure Vanilla JS · Zero Dependencies · file:// & HTTP Compatible
    ============================================================================ */
 (function () {
@@ -628,6 +628,7 @@
      NAV ACTIVE STATE
      -------------------------------------------------------------------------- */
   function syncNav() {
+    document.body.classList.toggle('is-home', state.view === 'home');
     document.querySelectorAll('.nav-pill').forEach(a => {
       const k = a.getAttribute('data-nav');
       const active =
@@ -950,7 +951,7 @@
               <span>Curated Open Web Atlas</span>
             </div>
             <h1 class="hero-title">
-              <span class="word-mask"><span class="word">Internet</span></span><br/>
+              <span class="word-mask"><span class="word">Free Internet</span></span><br/>
               <span class="word-mask"><span class="word italic-accent">Atlas</span></span>
             </h1>
             <p class="hero-subtitle">
@@ -1456,7 +1457,7 @@
             <span>Personal Collection · Stored Locally</span>
           </div>
           <h1 class="page-title">Saved Bookmarks</h1>
-          <p class="page-sub">Your personal shelf of favorite links from Internet Atlas. Export or import anytime as JSON.</p>
+          <p class="page-sub">Your personal shelf of favorite links from Free Internet Atlas. Export or import anytime as JSON.</p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
             <button class="btn btn-ghost" id="bmkExportBtn" type="button" ${items.length ? '' : 'disabled'}>Export JSON</button>
             <label class="btn btn-ghost" style="cursor:pointer">
@@ -1494,7 +1495,7 @@
       const blob = new Blob([JSON.stringify(state.bookmarks, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'internet-atlas-bookmarks.json';
+      a.download = 'free-internet-atlas-bookmarks.json';
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('Bookmarks exported');

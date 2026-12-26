@@ -1,4 +1,4 @@
-# Internet Atlas
+# Free Internet Atlas
 
 A modern-classic, richly animated web atlas organizing free tools, streaming platforms, anime & manga libraries, open knowledge, privacy guides, and creative utilities across the open web — featuring Day/Night mode, instant `Ctrl+K` search, compact mini-cards with real favicons, animated floating link previews, signature compass portal animations, branded GitHub/Discord/community icon buttons, a custom animated desktop cursor, and a polished mobile experience.
 
