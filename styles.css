@@ -2403,8 +2403,12 @@ img, svg {
   max-width: 560px;
   max-height: 88vh;
   overflow-y: auto;
+  overflow-x: hidden;
   border-radius: 26px;
-  background: var(--surface);
+  background:
+    radial-gradient(125% 240px at 12% 0%, color-mix(in srgb, var(--pv-accent, var(--accent)) 24%, transparent), transparent 68%),
+    radial-gradient(95% 200px at 96% 0%, color-mix(in srgb, var(--gold) 15%, transparent), transparent 68%),
+    var(--surface);
   border: 1px solid var(--border-strong);
   box-shadow:
     0 32px 90px rgba(0, 0, 0, 0.34),
@@ -2419,18 +2423,24 @@ img, svg {
 }
 .preview-handle {
   display: none;
-  width: 42px;
-  height: 5px;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: 44px;
+  height: 4.5px;
   border-radius: 999px;
-  background: var(--border-strong);
-  margin: 10px auto 0;
+  background: rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+[data-theme="light"] .preview-handle {
+  background: rgba(23, 28, 38, 0.22);
 }
 .preview-hero {
   position: relative;
   padding: 26px 26px 20px;
-  background:
-    radial-gradient(120% 100% at 10% 0%, color-mix(in srgb, var(--pv-accent, var(--accent)) 22%, transparent), transparent 62%),
-    radial-gradient(90% 80% at 95% 15%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 65%);
+  background: transparent;
   border-bottom: 1px solid var(--border);
 }
 .preview-close {
@@ -2827,16 +2837,19 @@ img, svg {
   transform: scale(0.92);
 }
 .mbn-search-fab {
-  flex: 0 0 48px;
-  height: 48px;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  margin: 0 4px;
   border-radius: 50%;
   background: var(--ink);
   color: var(--bg);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
-  transform: translateY(-6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  transform: none;
+  align-self: center;
 }
 .mbn-search-fab:active {
-  transform: translateY(-4px) scale(0.92);
+  transform: scale(0.92);
 }
 .mbn-badge {
   position: absolute;
@@ -3079,7 +3092,11 @@ img, svg {
     display: block;
   }
   .preview-hero {
-    padding: 14px 18px 14px;
+    padding: 32px 18px 16px;
+  }
+  .preview-close {
+    top: 22px;
+    right: 16px;
   }
   .preview-body {
     padding: 16px 18px 20px;
