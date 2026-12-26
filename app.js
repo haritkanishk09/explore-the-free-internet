@@ -163,9 +163,8 @@
   }
 
   /* --------------------------------------------------------------------------
-     STATE & BOOKMARKS
+     APPLICATION STATE + LIVE MANUAL OVERRIDES (from optional admin-backend)
      -------------------------------------------------------------------------- */
-  const BOOKMARKS_KEY = 'etfi-bookmarks-v1';
   let state = {
     view: 'home',
     catSlug: null,
@@ -186,50 +185,56 @@
     searchSelected: 0,
     searchMatches: [],
     loadingIndex: false,
-    bookmarks: loadBookmarks(),
   };
 
-  function loadBookmarks() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
-      return Array.isArray(raw) ? raw : [];
-    } catch { return []; }
+  let overridesMap = Object.create(null); // orig_url -> override row
+  let addedByCat = Object.create(null);   // catSlug -> added items[]
+  let overridesPromise = null;
+
+  function fetchOverridesOnce() {
+    if (overridesPromise) return overridesPromise;
+    const api = (window.__ETFI_ADMIN_API || '').trim().replace(/\/+$/, '');
+    if (!api) return (overridesPromise = Promise.resolve());
+    overridesPromise = fetch(`${api}/api/overrides`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data || !Array.isArray(data.items)) return;
+        overridesMap = Object.create(null);
+        addedByCat = Object.create(null);
+        for (const ov of data.items) {
+          if (ov.action === 'add') {
+            if (!addedByCat[ov.category]) addedByCat[ov.category] = [];
+            addedByCat[ov.category].push({
+              t: ov.title || ov.url,
+              u: ov.url,
+              d: ov.description || '',
+              dom: extractDomain(ov.url),
+              n: 1,
+            });
+          } else if (ov.orig_url) {
+            overridesMap[ov.orig_url] = ov;
+          }
+        }
+      })
+      .catch(() => {});
+    return overridesPromise;
   }
-  function saveBookmarks() {
-    try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(state.bookmarks)); } catch {}
-    updateBookmarkBadge();
-  }
-  function isBookmarked(url) {
-    return state.bookmarks.some(b => b.u === url);
-  }
-  function toggleBookmark(entry) {
-    if (!entry || !entry.u) return false;
-    const idx = state.bookmarks.findIndex(b => b.u === entry.u);
-    if (idx >= 0) {
-      state.bookmarks.splice(idx, 1);
-      saveBookmarks();
-      showToast('Removed from bookmarks');
-      return false;
-    } else {
-      state.bookmarks.unshift({
-        t: entry.t || 'Saved Link',
-        u: entry.u,
-        d: entry.d || '',
-        dom: entry.dom || extractDomain(entry.u),
-        c: entry.c || '',
-        s: entry.s ? 1 : 0,
-        at: Date.now(),
-      });
-      saveBookmarks();
-      showToast('Saved to bookmarks ★');
-      return true;
+
+  function applyOverrideToItem(it) {
+    if (!it || !it.u) return it;
+    const ov = overridesMap[it.u];
+    if (!ov) return it;
+    if (ov.action === 'hide') return null;
+    if (ov.action === 'edit') {
+      return {
+        ...it,
+        t: ov.title || it.t,
+        u: ov.url || it.u,
+        d: ov.description !== undefined && ov.description !== '' ? ov.description : it.d,
+        dom: extractDomain(ov.url || it.u),
+      };
     }
-  }
-  function updateBookmarkBadge() {
-    const el = document.getElementById('navBookmarkCount');
-    if (el) el.textContent = state.bookmarks.length;
-    const mel = document.getElementById('mbnBookmarkCount');
-    if (mel) mel.textContent = state.bookmarks.length;
+    return it;
   }
 
   // Classic jewel-tone palette giving each card lively individuality
@@ -600,7 +605,6 @@
               <span class="sidebar-dot" style="background:${c.accent}"></span>
               <span>${esc(c.title)}</span>
             </span>
-            <span class="sidebar-count">${formatNum(c.stats.links)}</span>
           </a>
         `).join('')}
       </div>
@@ -643,7 +647,7 @@
       const active =
         (k === 'home' && state.view === 'home') ||
         (k === 'top-picks' && state.view === 'top-picks') ||
-        (k === 'bookmarks' && state.view === 'bookmarks') ||
+        (k === 'anime' && state.view === 'cat' && state.catSlug === 'anime') ||
         (k === 'guide' && state.view === 'cat' && state.catSlug === 'beginners-guide');
       a.classList.toggle('active', active);
     });
@@ -652,7 +656,7 @@
       const active =
         (k === 'home' && state.view === 'home') ||
         (k === 'top-picks' && state.view === 'top-picks') ||
-        (k === 'bookmarks' && state.view === 'bookmarks') ||
+        (k === 'anime' && state.view === 'cat' && state.catSlug === 'anime') ||
         (k === 'guide' && state.view === 'cat' && state.catSlug === 'beginners-guide');
       a.classList.toggle('active', active);
     });
@@ -776,7 +780,6 @@
     const dom = item.dom || (isExt ? extractDomain(url) : '');
     const parsed = parseCardContent(item.t, item.d, item.x);
     const letter = (parsed.title || item.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
-    const bmk = isBookmarked(url);
     const tint = pickCardTint(dom || parsed.title || item.t, catAccent);
 
     const badges = [];
@@ -790,12 +793,11 @@
 
     // Render slash-separated title items as sleek rounded chips (no ugly raw slashes!)
     const altChipsHtml = (!compact && parsed.titleAlts.length)
-      ? `<div class="res-alt-list">${parsed.titleAlts.slice(0, 5).map(a => `<span class="alt-chip">${esc(a)}</span>`).join('')}${parsed.titleAlts.length > 5 ? `<span class="meta-tag-chip">+${parsed.titleAlts.length - 5} more</span>` : ''}</div>`
+      ? `<div class="res-alt-list">${parsed.titleAlts.slice(0, 5).map(a => `<span class="alt-chip">${esc(a)}</span>`).join('')}</div>`
       : '';
 
-    // Render slash-separated description tags as refined micro-chips
     const descTagsHtml = (!compact && parsed.descTags.length)
-      ? `<div class="res-meta-chips">${parsed.descTags.slice(0, 5).map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}${parsed.descTags.length > 5 ? `<span class="meta-tag-chip">+${parsed.descTags.length - 5}</span>` : ''}</div>`
+      ? `<div class="res-meta-chips">${parsed.descTags.slice(0, 5).map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}</div>`
       : '';
 
     // Separate official community/repo icon links from related site/mirror pills
@@ -845,8 +847,7 @@
       }));
       return `<button class="extra-pill js-extra-preview" type="button" data-preview='${exPayload}' title="Preview ${esc(ex.l)}">${esc(ex.l)}</button>`;
     }).join('');
-    const moreExtras = otherExtras.length > (compact ? 3 : 5)
-      ? `<span class="badge badge-plat">+${otherExtras.length - (compact ? 3 : 5)}</span>` : '';
+    const moreExtras = '';
 
     const fullPayload = esc(JSON.stringify({
       t: item.t,
@@ -863,7 +864,6 @@
       sub: item.sub || [],
       tint,
     }));
-    const bmkPayload = esc(JSON.stringify({ t: item.t, u: url, d: (item.d || '').slice(0, 140), dom, c: catSlug || '', s: item.s ? 1 : 0 }));
 
     return `
       <article class="res-card ${item.s ? 'starred' : ''} ${compact ? 'compact-row' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(parsed.title)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
@@ -878,9 +878,6 @@
           </div>
           ${url ? `
             <div class="res-actions">
-              <button class="icon-act js-bookmark ${bmk ? 'bookmarked' : ''}" type="button" data-entry='${bmkPayload}' title="${bmk ? 'Remove bookmark' : 'Save bookmark'}" aria-label="Bookmark">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="${bmk ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.bookmark}</svg>
-              </button>
               <button class="icon-act js-copy" type="button" data-url="${esc(url)}" data-title="${esc(parsed.title)}" title="Copy link" aria-label="Copy link">${icon('copy', 14)}</button>
             </div>
           ` : ''}
@@ -916,7 +913,6 @@
       .filter(g => filteredCats.some(c => c.group === g))
       .map((g, gi) => {
         const list = filteredCats.filter(c => c.group === g);
-        const linkSum = list.reduce((a, c) => a + c.stats.links, 0);
         return `
           <section class="group-block reveal">
             <div class="group-header">
@@ -924,7 +920,6 @@
                 <span class="group-index">Volume 0${gi + 1}</span>
                 <h2 class="group-title">${esc(g)}</h2>
               </div>
-              <span class="group-count">${list.length} categories · ${formatNum(linkSum)} links</span>
             </div>
             <div class="atlas-grid">
               ${list.map(c => `
@@ -936,9 +931,7 @@
                   <h3 class="atlas-card-title">${esc(c.title)}</h3>
                   <p class="atlas-card-desc">${esc(c.desc)}</p>
                   <div class="atlas-card-meta">
-                    <span class="meta-pill"><strong>${formatNum(c.stats.links)}</strong> links</span>
-                    <span class="meta-pill">· ${c.stats.sections} sections</span>
-                    ${c.stats.starred ? `<span class="meta-pill star">★ ${c.stats.starred}</span>` : ''}
+                    <span class="meta-pill">Explore Volume</span>
                   </div>
                 </a>
               `).join('')}
@@ -953,7 +946,7 @@
           <div class="hero-copy">
             <div class="hero-eyebrow">
               <span class="eyebrow-dot"></span>
-              <span>Curated Open Web Atlas · ${t.categories} Volumes</span>
+              <span>Curated Open Web Atlas</span>
             </div>
             <h1 class="hero-title">
               <span class="word-mask"><span class="word">Explore</span></span>
@@ -962,7 +955,7 @@
             </h1>
             <p class="hero-subtitle">
               A timeless, thoughtfully organized directory gathering the finest free tools, streaming platforms,
-              open knowledge, privacy guides, creative utilities, and software across the modern web — all searchable in an instant.
+              anime &amp; manga libraries, open knowledge, privacy guides, and creative utilities across the modern web — all searchable in an instant.
             </p>
             <div class="hero-actions">
               <a href="#/top-picks" class="btn btn-primary">
@@ -975,28 +968,10 @@
                 <span>Instant Search</span>
                 <span class="kbd">Ctrl K</span>
               </button>
-              <a href="#/cat/beginners-guide" class="btn btn-ghost">
-                ${icon('compass', 15)}
-                <span>Beginners Guide</span>
+              <a href="#/cat/anime" class="btn btn-ghost">
+                ${icon('sparkles', 15)}
+                <span>Anime &amp; Otaku</span>
               </a>
-            </div>
-            <div class="hero-stats">
-              <div class="stat-box">
-                <span class="stat-val" data-count="${t.links}">0</span>
-                <span class="stat-label">External Links</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-val" data-count="${t.categories}">0</span>
-                <span class="stat-label">Categories</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-val" data-count="${t.sections}">0</span>
-                <span class="stat-label">Sections</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-val" data-count="${t.starred}">0</span>
-                <span class="stat-label">Top Picks</span>
-              </div>
             </div>
           </div>
 
@@ -1048,7 +1023,6 @@
                 <button class="chip ${state.homeGroup === g ? 'active' : ''}" type="button" data-hgroup="${esc(g)}">${esc(g)}</button>
               `).join('')}
             </div>
-            <span class="group-count">Showing ${filteredCats.length} of ${CATEGORIES.length} volumes</span>
           </div>
           ${groupedHtml}
         </div>
@@ -1085,7 +1059,6 @@
                   <span class="sidebar-dot" style="background:${c.accent}"></span>
                   <span>${esc(c.title)}</span>
                 </span>
-                <span class="sidebar-count">${formatNum(c.stats.links)}</span>
               </a>
             `).join('')}
           </div>
@@ -1126,12 +1099,6 @@
                 </div>
               </div>
             </div>
-            <div class="cat-stats-row">
-              <span class="cat-stat-pill"><strong>${formatNum(meta.stats.links)}</strong> links</span>
-              <span class="cat-stat-pill"><strong>${meta.stats.sections}</strong> sections</span>
-              <span class="cat-stat-pill"><strong>${formatNum(meta.stats.items)}</strong> entries</span>
-              ${meta.stats.starred ? `<span class="cat-stat-pill" style="color:var(--gold)">★ <strong>${meta.stats.starred}</strong> top picks</span>` : ''}
-            </div>
           </div>
           <div class="skeleton-grid">${'<div class="skeleton-card"></div>'.repeat(9)}</div>
         </div>
@@ -1152,7 +1119,7 @@
 
     function filterAndSort(items) {
       const q = state.catQuery.trim().toLowerCase();
-      let list = items.filter(it => {
+      let list = items.map(applyOverrideToItem).filter(Boolean).filter(it => {
         if (state.catFilter === 'star' && !it.s) return false;
         if (state.catFilter === 'index' && !it.idx) return false;
         if (state.catFilter === 'new' && !it.n) return false;
@@ -1202,12 +1169,10 @@
           return '';
         }
 
-        const totalShown = topItems.length + (sec.subs || []).reduce((acc, s) => acc + filterAndSort(s.items).length, 0);
         return `
           <section class="sec-block" id="sec-${esc(sec.id)}">
             <div class="sec-header">
               <h2 class="sec-title">${esc(sec.title)}</h2>
-              <span class="sec-badge">${totalShown}</span>
             </div>
             ${renderNotes(sec.notes)}
             ${topItems.length ? `<div class="links-grid ${state.layout === 'compact' ? 'compact' : ''}">${topItems.map(it => renderResourceCard(it, meta.accent, slug, state.layout === 'compact')).join('')}</div>` : ''}
@@ -1216,7 +1181,19 @@
         `;
       }).filter(Boolean).join('');
 
-      return sectionsHtml || `
+      const addedHere = filterAndSort(addedByCat[slug] || []);
+      const addedBlock = addedHere.length ? `
+        <section class="sec-block" id="sec-recently-added">
+          <div class="sec-header">
+            <h2 class="sec-title">Recently Added</h2>
+          </div>
+          <div class="links-grid ${state.layout === 'compact' ? 'compact' : ''}">
+            ${addedHere.map(it => renderResourceCard(it, meta.accent, slug, state.layout === 'compact')).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      return (addedBlock + sectionsHtml) || `
         <div class="empty-state">
           <h3>No matching resources</h3>
           <p>Try clearing your filter or searching across the entire atlas with Ctrl+K.</p>
@@ -1228,8 +1205,7 @@
     const tocHtml = `
       <div class="toc-title">On This Page</div>
       ${data.sections.map(sec => {
-        const cnt = sec.items.length + (sec.subs || []).reduce((a, s) => a + s.items.length, 0);
-        return `<a href="javascript:void(0)" class="toc-link" data-jump="sec-${esc(sec.id)}"><span>${esc(sec.title)}</span><small>${cnt}</small></a>`;
+        return `<a href="javascript:void(0)" class="toc-link" data-jump="sec-${esc(sec.id)}"><span>${esc(sec.title)}</span></a>`;
       }).join('')}
     `;
 
@@ -1354,10 +1330,10 @@
      -------------------------------------------------------------------------- */
   async function renderIndexCollection(mode) {
     const isTop = mode === 'top-picks';
-    const title = isTop ? 'Curated Top Picks' : 'Master Directory — All Links';
+    const title = isTop ? 'Curated Top Picks' : 'Directory';
     const sub = isTop
-      ? `The ${formatNum(MANIFEST.totals.starred)} highest-rated, community-starred resources across every category in the atlas.`
-      : `Browse and filter all ${formatNum(MANIFEST.totals.items)} entries (${formatNum(MANIFEST.totals.links)} external links) gathered from every volume into one unified directory.`;
+      ? 'Hand-picked, community-recommended resources across every volume in the atlas.'
+      : 'Browse and filter resources across every volume.';
 
     appRoot.innerHTML = `
       <div class="page-wrap view-enter">
@@ -1376,10 +1352,9 @@
           </div>
           <div class="toolbar-controls">
             <select class="select-pill" id="colCatSelect" aria-label="Filter category">
-              <option value="all">All 25 Categories</option>
-              ${CATEGORIES.map(c => `<option value="${c.slug}" ${(isTop ? state.topCat : state.dirCat) === c.slug ? 'selected' : ''}>${esc(c.title)} (${formatNum(isTop ? c.stats.starred : c.stats.items)})</option>`).join('')}
+              <option value="all">All Categories</option>
+              ${CATEGORIES.map(c => `<option value="${c.slug}" ${(isTop ? state.topCat : state.dirCat) === c.slug ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
             </select>
-            <span class="sec-badge" id="colCountBadge">Loading…</span>
           </div>
         </div>
         <div id="colHost"><div class="skeleton-grid">${'<div class="skeleton-card"></div>'.repeat(9)}</div></div>
@@ -1411,7 +1386,7 @@
         matches.push(row);
       }
 
-      badge.textContent = `${formatNum(matches.length)} results`;
+      if (badge) badge.textContent = '';
       const slice = matches.slice(0, lim);
 
       if (!slice.length) {
@@ -1424,9 +1399,7 @@
           ${slice.map(r => {
             const cm = CAT_MAP[r[0]];
             // Hydrate full rich entry (including GitHub/Discord/Reddit/Telegram/X links) if category is loaded
-            const full = findFullItem(r[0], r[4]);
-            if (full) return renderResourceCard(full, cm ? cm.accent : 'var(--accent)', r[0], false);
-            return renderResourceCard({
+            const rawItem = findFullItem(r[0], r[4]) || {
               t: r[3],
               u: r[4],
               d: r[5],
@@ -1434,13 +1407,16 @@
               s: (r[6] & 1) ? 1 : 0,
               idx: (r[6] & 2) ? 1 : 0,
               n: (r[6] & 4) ? 1 : 0,
-            }, cm ? cm.accent : 'var(--accent)', r[0], false);
+            };
+            const eff = applyOverrideToItem(rawItem);
+            if (!eff) return '';
+            return renderResourceCard(eff, cm ? cm.accent : 'var(--accent)', r[0], false);
           }).join('')}
         </div>
         ${matches.length > lim ? `
           <div class="load-more-wrap">
             <button class="btn btn-ghost" id="colLoadMore" type="button">
-              Load More (${formatNum(matches.length - lim)} remaining)
+              Load More
             </button>
           </div>
         ` : ''}
@@ -1911,7 +1887,6 @@
     const pvParsed = parseCardContent(entry.t, entry.d, entry.x);
     const letter = (pvParsed.title || entry.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
     const isExt = !entry.int && entry.u.startsWith('http');
-    const bmk = isBookmarked(entry.u);
 
     const badges = [];
     if (entry.s) badges.push('<span class="badge badge-star">★ Top Pick</span>');
@@ -1993,13 +1968,27 @@
             ${icon('copy', 16)}
             <span>Copy Link</span>
           </button>
-          <button class="btn-bmk-icon ${bmk ? 'bookmarked' : ''}" id="pvBmkBtn" type="button" aria-label="Bookmark">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="${bmk ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.bookmark}</svg>
-          </button>
         </div>
         ${socialsHtml}
         ${extrasHtml}
         ${subsHtml}
+        <div class="report-trigger-row">
+          <button class="report-toggle-btn" id="pvReportToggle" type="button">
+            ${icon('alert', 13)}
+            <span>Report Link</span>
+          </button>
+        </div>
+        <div class="report-panel hidden" id="pvReportPanel" style="display:none">
+          <div class="report-reasons" id="pvReportReasons">
+            <button class="report-reason active" data-reason="dead" type="button">Dead / Broken</button>
+            <button class="report-reason" data-reason="wrong" type="button">Wrong Link</button>
+            <button class="report-reason" data-reason="unsafe" type="button">Unsafe / Malware</button>
+            <button class="report-reason" data-reason="spam" type="button">Spam / Redirect</button>
+          </div>
+          <input class="report-note" id="pvReportNote" type="text" maxlength="200" placeholder="Optional note (e.g. redirects to ads)…" />
+          <button class="btn btn-primary" id="pvReportSubmit" type="button" style="width:100%;padding:10px 16px;font-size:13px">Submit Report</button>
+          <div class="report-msg" id="pvReportMsg"></div>
+        </div>
       </div>
     `;
 
@@ -2015,12 +2004,55 @@
     document.getElementById('pvCopyBtn').addEventListener('click', () => {
       copyWithCompass(entry.u, entry.t, null);
     });
-    const dm = document.getElementById('pvBmkBtn');
-    dm.addEventListener('click', e => {
-      const saved = toggleBookmark(entry);
-      const btn = e.currentTarget;
-      btn.classList.toggle('bookmarked', saved);
-      btn.querySelector('svg').setAttribute('fill', saved ? 'currentColor' : 'none');
+
+    // Report Link inline panel
+    let chosenReason = 'dead';
+    const rToggle = document.getElementById('pvReportToggle');
+    const rPanel = document.getElementById('pvReportPanel');
+    const rSubmit = document.getElementById('pvReportSubmit');
+    const rMsg = document.getElementById('pvReportMsg');
+    rToggle.addEventListener('click', () => {
+      const open = rPanel.style.display !== 'none';
+      rPanel.style.display = open ? 'none' : 'block';
+    });
+    rPanel.querySelectorAll('.report-reason').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chosenReason = btn.getAttribute('data-reason');
+        rPanel.querySelectorAll('.report-reason').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+    rSubmit.addEventListener('click', async () => {
+      const api = (window.__ETFI_ADMIN_API || '').trim().replace(/\/+$/, '');
+      rMsg.className = 'report-msg';
+      if (!api) {
+        rMsg.className = 'report-msg err';
+        rMsg.textContent = 'Reporting backend is not connected yet.';
+        return;
+      }
+      rSubmit.disabled = true;
+      rSubmit.textContent = 'Sending…';
+      try {
+        const res = await fetch(`${api}/api/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: entry.u,
+            title: entry.t,
+            category: entry.c || 'misc',
+            reason: chosenReason,
+            note: document.getElementById('pvReportNote').value.trim(),
+          }),
+        });
+        if (!res.ok) throw new Error('Could not send report');
+        rMsg.textContent = 'Thank you — report received for review.';
+        rSubmit.textContent = 'Reported';
+        showToast('Report submitted');
+      } catch {
+        rMsg.className = 'report-msg err';
+        rMsg.textContent = 'Could not submit right now. Please try again.';
+        rSubmit.disabled = false;
+        rSubmit.textContent = 'Submit Report';
+      }
     });
 
     // If opened from Search (no x[] attached yet), lazily load category to populate official source & community buttons!
@@ -2068,7 +2100,7 @@
       }
       // Click anywhere on card (outside action buttons & extra links) → Floating Preview Window!
       card.addEventListener('click', e => {
-        if (e.target.closest('.js-bookmark, .js-copy, .extra-pill')) return;
+        if (e.target.closest('.js-copy, .extra-pill, .soc-btn')) return;
         try {
           const payload = JSON.parse(card.getAttribute('data-preview'));
           openLinkPreview(payload);
@@ -2086,19 +2118,6 @@
       });
     });
 
-    scope.querySelectorAll('.js-bookmark').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        try {
-          const entry = JSON.parse(btn.getAttribute('data-entry'));
-          const saved = toggleBookmark(entry);
-          btn.classList.toggle('bookmarked', saved);
-          const svg = btn.querySelector('svg');
-          if (svg) svg.setAttribute('fill', saved ? 'currentColor' : 'none');
-          if (onBookmarkChange) onBookmarkChange(saved, entry);
-        } catch {}
-      });
-    });
     scope.querySelectorAll('.js-copy').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
@@ -2167,7 +2186,7 @@
     if (!terms.length && filt === 'all') {
       // Show quick jump categories + top suggestions
       state.searchMatches = CATEGORIES.slice(0, 10).map(c => ({ kind: 'cat', c }));
-      searchCountLabel.textContent = `${formatNum(index.length)} entries indexed`;
+      searchCountLabel.textContent = 'Quick jump';
       searchResults.innerHTML = `
         <div style="padding:6px 12px 4px;font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)">Jump to Category</div>
         ${state.searchMatches.map((m, idx) => `
@@ -2179,7 +2198,7 @@
               </div>
               <div class="search-result-desc">${esc(m.c.desc)}</div>
             </div>
-            <span class="search-result-cat">${formatNum(m.c.stats.links)} links</span>
+            <span class="search-result-cat">Open</span>
           </div>
         `).join('')}
       `;
@@ -2222,7 +2241,7 @@
     const top = scored.slice(0, 60);
     state.searchMatches = top.map(x => ({ kind: 'item', r: x.r }));
     state.searchSelected = 0;
-    searchCountLabel.textContent = `${formatNum(scored.length)} match${scored.length === 1 ? '' : 'es'}`;
+    searchCountLabel.textContent = 'Instant results';
 
     if (!top.length) {
       searchResults.innerHTML = `<div style="padding:36px;text-align:center;color:var(--ink-muted)">No matches for "<strong>${esc(searchInput.value)}</strong>". Try a shorter keyword.</div>`;
@@ -2356,12 +2375,6 @@
       syncNav();
       renderIndexCollection('top-picks');
       window.scrollTo({ top: 0 });
-    } else if (parts[0] === 'bookmarks') {
-      state.view = 'bookmarks';
-      state.catSlug = null;
-      syncNav();
-      renderBookmarks();
-      window.scrollTo({ top: 0 });
     } else {
       state.view = 'home';
       syncNav();
@@ -2370,6 +2383,5 @@
   }
 
   window.addEventListener('hashchange', route);
-  updateBookmarkBadge();
-  route();
+  fetchOverridesOnce().finally(() => route());
 })();

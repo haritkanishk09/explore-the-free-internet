@@ -1,0 +1,16 @@
+{
+  "name": "etfi-admin-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private manual link editor & 5-report threshold backend for Explore The Free Internet",
+  "scripts": {
+    "db:schema:local": "wrangler d1 execute etfi-links-db --local --file=./schema.sql",
+    "db:schema:remote": "wrangler d1 execute etfi-links-db --remote --file=./schema.sql",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

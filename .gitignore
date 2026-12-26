@@ -1,10 +1,14 @@
-# Local archived source HTML files & sync helper (kept locally, excluded from public repo)
+# Local archived source HTML files, EVMOE mirror & sync helper (excluded from public repo)
 source-html/
+EVMOE/
 tools/
 sync-report.md
 
-# Dependencies & temp files
+# Dependencies, Wrangler state & temp files
 node_modules/
+admin-backend/node_modules/
+admin-backend/.wrangler/
+.wrangler/
 .env
 .env.*
 .dev.vars
