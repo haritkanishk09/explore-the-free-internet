@@ -173,7 +173,7 @@
     catFilter: 'all',
     catSort: 'default',
     catQuery: '',
-    layout: localStorage.getItem('etfi-layout') || 'grid',
+    layout: localStorage.getItem('etfi-layout-v2') || 'mini',
     dirCat: 'all',
     dirQuery: '',
     dirLimit: 90,
@@ -874,6 +874,21 @@
       tint,
     }));
 
+    // Default sleek high-density mini-card (many per screen; click opens full Floating Preview Window!)
+    if (state.layout !== 'detailed') {
+      return `
+        <article class="mini-card ${item.s ? 'starred' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(parsed.title)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
+          <span class="mini-logo" aria-hidden="true">${renderLogoHtml(letter, dom)}</span>
+          <div class="mini-info">
+            ${parsed.kicker ? `<span class="mini-kicker">${esc(parsed.kicker)}</span>` : ''}
+            <div class="mini-title">${esc(parsed.title)}</div>
+            <span class="mini-dom">${esc(dom || (item.int ? 'Guide' : ''))}</span>
+          </div>
+          ${item.s ? '<span class="mini-star" title="Top Pick">★</span>' : ''}
+        </article>
+      `;
+    }
+
     return `
       <article class="res-card ${item.s ? 'starred' : ''} ${compact ? 'compact-row' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(parsed.title)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
         <div class="res-head">
@@ -1167,8 +1182,8 @@
             <div class="subsec-block" id="sec-${esc(sub.id)}">
               <h3 class="subsec-title">${esc(sub.title)}</h3>
               ${renderNotes(sub.notes)}
-              <div class="links-grid ${state.layout === 'compact' ? 'compact' : ''}">
-                ${si.map(it => renderResourceCard(it, meta.accent, slug, state.layout === 'compact')).join('')}
+              <div class="links-grid ${state.layout === 'detailed' ? 'detailed' : ''}">
+                ${si.map(it => renderResourceCard(it, meta.accent, slug, false)).join('')}
               </div>
             </div>
           `;
@@ -1184,7 +1199,7 @@
               <h2 class="sec-title">${esc(sec.title)}</h2>
             </div>
             ${renderNotes(sec.notes)}
-            ${topItems.length ? `<div class="links-grid ${state.layout === 'compact' ? 'compact' : ''}">${topItems.map(it => renderResourceCard(it, meta.accent, slug, state.layout === 'compact')).join('')}</div>` : ''}
+            ${topItems.length ? `<div class="links-grid ${state.layout === 'detailed' ? 'detailed' : ''}">${topItems.map(it => renderResourceCard(it, meta.accent, slug, false)).join('')}</div>` : ''}
             ${subBlocks}
           </section>
         `;
@@ -1196,8 +1211,8 @@
           <div class="sec-header">
             <h2 class="sec-title">Recently Added</h2>
           </div>
-          <div class="links-grid ${state.layout === 'compact' ? 'compact' : ''}">
-            ${addedHere.map(it => renderResourceCard(it, meta.accent, slug, state.layout === 'compact')).join('')}
+          <div class="links-grid ${state.layout === 'detailed' ? 'detailed' : ''}">
+            ${addedHere.map(it => renderResourceCard(it, meta.accent, slug, false)).join('')}
           </div>
         </section>
       ` : '';
@@ -1245,8 +1260,8 @@
             <option value="az" ${state.catSort === 'az' ? 'selected' : ''}>Alphabetical (A–Z)</option>
           </select>
           <div class="view-switch">
-            <button class="view-btn ${state.layout === 'grid' ? 'active' : ''}" data-layout="grid" type="button" title="Card grid">${icon('grid', 14)}</button>
-            <button class="view-btn ${state.layout === 'compact' ? 'active' : ''}" data-layout="compact" type="button" title="Compact list">${icon('list', 14)}</button>
+            <button class="view-btn ${state.layout !== 'detailed' ? 'active' : ''}" data-layout="mini" type="button" title="Compact mini cards">${icon('grid', 14)}</button>
+            <button class="view-btn ${state.layout === 'detailed' ? 'active' : ''}" data-layout="detailed" type="button" title="Detailed cards">${icon('list', 14)}</button>
           </div>
         </div>
       </div>
@@ -1294,7 +1309,7 @@
     mainEl.querySelectorAll('[data-layout]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.layout = btn.getAttribute('data-layout');
-        localStorage.setItem('etfi-layout', state.layout);
+        localStorage.setItem('etfi-layout-v2', state.layout);
         mainEl.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('active', b === btn));
         refreshHost();
       });
@@ -2098,7 +2113,7 @@
     if (!scope) return;
     const canHover = !window.matchMedia('(hover: none)').matches;
 
-    scope.querySelectorAll('.res-card').forEach(card => {
+    scope.querySelectorAll('.res-card, .mini-card').forEach(card => {
       // Dynamic radial spotlight sheen following pointer
       if (canHover) {
         card.addEventListener('pointermove', e => {

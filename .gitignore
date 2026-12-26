@@ -1,6 +1,7 @@
-# Local archived source HTML files, EVMOE mirror & sync helper (excluded from public repo)
+# Local archived source HTML files, cloned mirrors & sync helper (excluded from public repo)
 source-html/
 EVMOE/
+Chpnge/
 tools/
 sync-report.md
 

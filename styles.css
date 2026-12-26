@@ -1338,16 +1338,145 @@ img, svg {
 }
 
 /* ============================================================================
-   UPGRADED RICH RESOURCE CARDS
+   SLEEK HIGH-DENSITY MINI-CARDS (Default) + DETAILED CARD MODE
+   Many sites visible per screen; click any card -> full Floating Preview Window
    ============================================================================ */
 .links-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 9px;
+}
+.links-grid.detailed {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
 }
 .links-grid.compact {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
   gap: 9px;
+}
+
+/* Sleek pill-card tile (default mini view) */
+.mini-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 11%, transparent), transparent 65%),
+    var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  overflow: hidden;
+  min-width: 0;
+  transition: transform 0.22s var(--ease-spring), border-color 0.2s, box-shadow 0.22s var(--ease-out), background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mini-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 55%, var(--border));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 14%, rgba(0, 0, 0, 0.1));
+}
+.mini-card:active {
+  transform: scale(0.97);
+}
+.mini-card.starred {
+  border-color: color-mix(in srgb, var(--gold) 50%, var(--border));
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--gold) 15%, transparent), transparent 65%),
+    var(--surface);
+}
+.mini-logo {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-style: italic;
+  color: #fff;
+  overflow: hidden;
+  background: linear-gradient(140deg, var(--card-tint, var(--accent)), color-mix(in srgb, var(--card-tint, var(--accent)) 65%, #0f172a));
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--card-tint, var(--accent)) 28%, transparent);
+}
+.mini-logo .res-favicon-img {
+  padding: 4px;
+}
+.mini-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mini-kicker {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-tint, var(--accent));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.mini-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.22;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-card:hover .mini-title {
+  color: var(--card-tint, var(--accent));
+}
+.mini-dom {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.mini-star {
+  color: var(--gold);
+  font-size: 10px;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+@media (max-width: 768px) {
+  .links-grid,
+  .links-grid.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .mini-card {
+    padding: 8px 9px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .mini-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .mini-title {
+    font-size: 12.2px;
+  }
+  .mini-dom {
+    font-size: 9px;
+  }
 }
 
 .res-card {
@@ -3108,6 +3237,10 @@ img, svg {
     padding: 16px 14px 48px;
   }
   .links-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .links-grid.detailed {
     grid-template-columns: 1fr;
     gap: 11px;
   }
