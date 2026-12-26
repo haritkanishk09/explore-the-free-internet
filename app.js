@@ -729,13 +729,26 @@
       ? `<div class="res-meta-chips">${parsed.descTags.slice(0, 5).map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}${parsed.descTags.length > 5 ? `<span class="meta-tag-chip">+${parsed.descTags.length - 5}</span>` : ''}</div>`
       : '';
 
-    const extras = (item.x || []).slice(0, compact ? 3 : 4).map(ex => {
+    const extras = (item.x || []).slice(0, compact ? 3 : 5).map(ex => {
       const exExt = ex.u && !ex.int && ex.u.startsWith('http');
-      const exAttr = exExt ? 'target="_blank" rel="noopener noreferrer"' : '';
-      return `<a class="extra-pill" href="${esc(ex.u)}" ${exAttr} title="${esc(ex.l)}">${esc(ex.l)}</a>`;
+      const exDom = exExt ? extractDomain(ex.u) : '';
+      const exPayload = esc(JSON.stringify({
+        t: `${ex.l}`,
+        u: ex.u,
+        d: `Related to ${parsed.title}${parsed.summary ? ' — ' + parsed.summary : ''}`,
+        dom: exDom,
+        c: catSlug || '',
+        s: item.s ? 1 : 0,
+        int: ex.int ? 1 : 0,
+        p: item.p || [],
+        x: [],
+        sub: [],
+        tint: pickCardTint(exDom || ex.l, catAccent),
+      }));
+      return `<button class="extra-pill js-extra-preview" type="button" data-preview='${exPayload}' title="Preview ${esc(ex.l)}">${esc(ex.l)}</button>`;
     }).join('');
-    const moreExtras = (item.x || []).length > (compact ? 3 : 4)
-      ? `<span class="badge badge-plat">+${(item.x || []).length - (compact ? 3 : 4)}</span>` : '';
+    const moreExtras = (item.x || []).length > (compact ? 3 : 5)
+      ? `<span class="badge badge-plat">+${(item.x || []).length - (compact ? 3 : 5)}</span>` : '';
 
     const fullPayload = esc(JSON.stringify({
       t: item.t,
@@ -1953,6 +1966,15 @@
       btn.addEventListener('click', e => {
         e.stopPropagation();
         copyWithCompass(btn.getAttribute('data-url'), btn.getAttribute('data-title'), btn);
+      });
+    });
+    scope.querySelectorAll('.js-extra-preview').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        try {
+          const payload = JSON.parse(btn.getAttribute('data-preview'));
+          openLinkPreview(payload);
+        } catch {}
       });
     });
   }
