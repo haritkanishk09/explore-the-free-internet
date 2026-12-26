@@ -549,7 +549,6 @@
       const k = a.getAttribute('data-nav');
       const active =
         (k === 'home' && state.view === 'home') ||
-        (k === 'all' && state.view === 'all') ||
         (k === 'top-picks' && state.view === 'top-picks') ||
         (k === 'bookmarks' && state.view === 'bookmarks') ||
         (k === 'guide' && state.view === 'cat' && state.catSlug === 'beginners-guide');
@@ -559,9 +558,9 @@
       const k = a.getAttribute('data-mbn');
       const active =
         (k === 'home' && state.view === 'home') ||
-        (k === 'all' && state.view === 'all') ||
         (k === 'top-picks' && state.view === 'top-picks') ||
-        (k === 'bookmarks' && state.view === 'bookmarks');
+        (k === 'bookmarks' && state.view === 'bookmarks') ||
+        (k === 'guide' && state.view === 'cat' && state.catSlug === 'beginners-guide');
       a.classList.toggle('active', active);
     });
   }
@@ -942,8 +941,9 @@
               open knowledge, privacy guides, creative utilities, and software across the modern web — all searchable in an instant.
             </p>
             <div class="hero-actions">
-              <a href="#/all" class="btn btn-primary">
-                <span>Browse All ${formatNum(t.links)} Links</span>
+              <a href="#/top-picks" class="btn btn-primary">
+                <span style="color:var(--gold)">★</span>
+                <span>Explore Top Picks</span>
                 ${icon('arrowUpRight', 16)}
               </a>
               <button class="btn btn-ghost js-open-search" type="button">
@@ -951,9 +951,9 @@
                 <span>Instant Search</span>
                 <span class="kbd">Ctrl K</span>
               </button>
-              <a href="#/top-picks" class="btn btn-ghost">
-                <span style="color:var(--gold)">★</span>
-                <span>Top Picks</span>
+              <a href="#/cat/beginners-guide" class="btn btn-ghost">
+                ${icon('compass', 15)}
+                <span>Beginners Guide</span>
               </a>
             </div>
             <div class="hero-stats">
@@ -2304,12 +2304,6 @@
       }
       syncNav();
       renderCategory(parts[1], state.anchor);
-    } else if (parts[0] === 'all') {
-      state.view = 'all';
-      state.catSlug = null;
-      syncNav();
-      renderIndexCollection('all');
-      window.scrollTo({ top: 0 });
     } else if (parts[0] === 'top-picks') {
       state.view = 'top-picks';
       state.catSlug = null;
