@@ -1505,12 +1505,30 @@ img, svg {
   border-radius: 9px;
 }
 
+.res-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.res-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--card-tint, var(--cat-accent, var(--accent)));
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .res-title {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.012em;
-  line-height: 1.28;
+  letter-spacing: -0.018em;
+  line-height: 1.22;
   color: var(--ink);
   word-break: break-word;
   transition: color 0.2s;
@@ -1522,11 +1540,12 @@ img, svg {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  align-self: flex-start;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-muted);
+  font-size: 10px;
+  color: var(--ink-faint);
   margin-top: 3px;
-  padding: 1px 7px;
+  padding: 1.5px 7.5px;
   border-radius: 999px;
   background: var(--surface-soft);
   border: 1px solid var(--border);
@@ -1542,6 +1561,82 @@ img, svg {
   border-radius: 50%;
   background: var(--card-tint, var(--cat-accent, var(--accent)));
   flex-shrink: 0;
+}
+
+/* Beautiful Slash-Separated Item Pills (replaces cluttered `/` text!) */
+.res-alt-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 10px;
+}
+.alt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 4px 9.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 24%, var(--border));
+  color: var(--ink-2);
+  transition: transform 0.22s var(--ease-spring), border-color 0.2s, background 0.2s;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alt-chip::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--card-tint, var(--cat-accent, var(--accent)));
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+.res-card:hover .alt-chip {
+  border-color: color-mix(in srgb, var(--card-tint, var(--cat-accent, var(--accent))) 38%, var(--border));
+}
+.res-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 10px;
+}
+.meta-tag-chip {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+  line-height: 1.35;
+}
+.meta-tag-chip.accent-sep {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-faint);
+  padding: 2px 0;
+}
+
+.res-desc {
+  font-family: var(--font-sans);
+  font-size: 12.8px;
+  font-weight: 400;
+  line-height: 1.56;
+  color: var(--ink-muted);
+  margin: 2px 0 9px;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .res-actions {
@@ -1579,17 +1674,7 @@ img, svg {
   border-color: color-mix(in srgb, var(--emerald) 35%, transparent);
 }
 
-.res-desc {
-  font-size: 13.2px;
-  line-height: 1.54;
-  color: var(--ink-muted);
-  margin: 4px 0 11px;
-  word-break: break-word;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+
 
 .res-badges {
   display: flex;

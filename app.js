@@ -588,6 +588,114 @@
   }
 
   /* --------------------------------------------------------------------------
+     SMART TITLE & DESCRIPTION FORMATTER (eliminates slash clutter & duplicates)
+     -------------------------------------------------------------------------- */
+  function normToken(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function splitSlashRespectingUrls(text) {
+    if (!text || !text.includes(' / ')) return [text].filter(Boolean);
+    return text.split(/\s+\/\s+/).map(p => p.trim()).filter(Boolean);
+  }
+
+  function parseCardContent(rawTitle, rawDesc, extraLinks) {
+    let title = (rawTitle || '').trim();
+    let desc = (rawDesc || '').trim();
+    let kicker = '';
+    let titleAlts = [];
+
+    // 1. Extract "Category: Item A / Item B / Item C" into clean kicker + main title + chips
+    const colonMatch = title.match(/^([A-Za-z0-9 &+\-]{2,28}):\s+(.+)$/);
+    if (colonMatch) {
+      kicker = colonMatch[1].trim();
+      title = colonMatch[2].trim();
+    }
+
+    // 2. Split slash-clustered titles into clean headline + rounded chips
+    const tParts = splitSlashRespectingUrls(title);
+    if (tParts.length > 1) {
+      title = tParts[0];
+      titleAlts = tParts.slice(1);
+    }
+
+    // 3. Remove redundant/duplicate subtext (e.g. "Torrenting: Nyaa / Hayase" under "Torrenting: Nyaa / Hayase / Extensions")
+    const fullTitleNorm = normToken(rawTitle);
+    const descNorm = normToken(desc);
+    const extraLabelSet = new Set((extraLinks || []).map(x => normToken(x.l)).filter(Boolean));
+
+    let summary = '';
+    let descTags = [];
+
+    if (desc && descNorm) {
+      const titleTokens = new Set(fullTitleNorm.split(' ').filter(w => w.length > 1));
+      const descTokens = descNorm.split(' ').filter(w => w.length > 1);
+      const isSubset = descTokens.length > 0 && descTokens.every(w => titleTokens.has(w));
+      const isExactOrPrefix =
+        descNorm === fullTitleNorm ||
+        fullTitleNorm.startsWith(descNorm) ||
+        descNorm === normToken(title);
+
+      if (!isSubset && !isExactOrPrefix) {
+        // Split off "Main Summary — Tag1 / Tag2 / Tag3"
+        const dashSplit = desc.split(/\s+[—–]\s+/);
+        if (dashSplit.length >= 2) {
+          summary = dashSplit[0].trim();
+          const tail = dashSplit.slice(1).join(' / ');
+          descTags = splitSlashRespectingUrls(tail);
+        } else if (desc.includes(' / ')) {
+          const parts = splitSlashRespectingUrls(desc);
+          // If first part is a descriptive phrase (>= 2 words and no colon), keep as summary and rest as chips
+          if (parts.length > 1 && parts[0].split(/\s+/).length >= 3 && !parts[0].includes(':')) {
+            summary = parts[0];
+            descTags = parts.slice(1);
+          } else {
+            descTags = parts;
+          }
+        } else {
+          summary = desc;
+        }
+
+        // Deduplicate descTags against title, titleAlts, kicker & extra pill labels
+        const seenNorm = new Set([
+          normToken(title),
+          normToken(kicker),
+          ...titleAlts.map(normToken),
+        ].filter(Boolean));
+
+        descTags = descTags.filter(tag => {
+          const nt = normToken(tag);
+          if (!nt || seenNorm.has(nt)) return false;
+          // Also drop single-word tags already covered by extra link pills
+          if (extraLabelSet.has(nt)) return false;
+          seenNorm.add(nt);
+          return true;
+        });
+
+        // If summary itself just repeats the title/kicker words, clear it too
+        const sumNorm = normToken(summary);
+        if (sumNorm) {
+          const sumTokens = sumNorm.split(' ').filter(w => w.length > 1);
+          if (sumNorm === normToken(title) || (sumTokens.length > 0 && sumTokens.every(w => titleTokens.has(w)))) {
+            summary = '';
+          }
+        }
+      }
+    }
+
+    // Deduplicate titleAlts cleanly
+    const seenAlt = new Set([normToken(title)].filter(Boolean));
+    titleAlts = titleAlts.filter(a => {
+      const na = normToken(a);
+      if (!na || seenAlt.has(na)) return false;
+      seenAlt.add(na);
+      return true;
+    });
+
+    return { kicker, title, titleAlts, summary, descTags };
+  }
+
+  /* --------------------------------------------------------------------------
      RENDER: RICH INTERACTIVE RESOURCE CARD
      (Click anywhere on card → Floating Link Preview Window)
      -------------------------------------------------------------------------- */
@@ -595,9 +703,10 @@
     const isExt = item.u && !item.int && item.u.startsWith('http');
     const url = item.u || '';
     const dom = item.dom || (isExt ? extractDomain(url) : '');
-    const letter = (item.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
+    const parsed = parseCardContent(item.t, item.d, item.x);
+    const letter = (parsed.title || item.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
     const bmk = isBookmarked(url);
-    const tint = pickCardTint(dom || item.t, catAccent);
+    const tint = pickCardTint(dom || parsed.title || item.t, catAccent);
 
     const badges = [];
     if (item.s) badges.push('<span class="badge badge-star">★ Top Pick</span>');
@@ -609,6 +718,16 @@
     }
     const liveStatus = getStatusMeta(url, catSlug);
     if (liveStatus) badges.push(renderStatusBadge(liveStatus));
+
+    // Render slash-separated title items as sleek rounded chips (no ugly raw slashes!)
+    const altChipsHtml = (!compact && parsed.titleAlts.length)
+      ? `<div class="res-alt-list">${parsed.titleAlts.slice(0, 5).map(a => `<span class="alt-chip">${esc(a)}</span>`).join('')}${parsed.titleAlts.length > 5 ? `<span class="meta-tag-chip">+${parsed.titleAlts.length - 5} more</span>` : ''}</div>`
+      : '';
+
+    // Render slash-separated description tags as refined micro-chips
+    const descTagsHtml = (!compact && parsed.descTags.length)
+      ? `<div class="res-meta-chips">${parsed.descTags.slice(0, 5).map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}${parsed.descTags.length > 5 ? `<span class="meta-tag-chip">+${parsed.descTags.length - 5}</span>` : ''}</div>`
+      : '';
 
     const extras = (item.x || []).slice(0, compact ? 3 : 4).map(ex => {
       const exExt = ex.u && !ex.int && ex.u.startsWith('http');
@@ -636,12 +755,13 @@
     const bmkPayload = esc(JSON.stringify({ t: item.t, u: url, d: (item.d || '').slice(0, 140), dom, c: catSlug || '', s: item.s ? 1 : 0 }));
 
     return `
-      <article class="res-card ${item.s ? 'starred' : ''} ${compact ? 'compact-row' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(item.t)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
+      <article class="res-card ${item.s ? 'starred' : ''} ${compact ? 'compact-row' : ''}" tabindex="0" role="button" aria-label="Preview ${esc(parsed.title)}" style="--cat-accent:${catAccent || 'var(--accent)'};--card-tint:${tint}" data-url="${esc(url)}" data-preview='${fullPayload}'>
         <div class="res-head">
           <div class="res-title-row">
             <span class="res-monogram" aria-hidden="true">${esc(letter)}</span>
-            <div style="min-width:0">
-              <div class="res-title">${esc(item.t)}</div>
+            <div class="res-title-wrap">
+              ${parsed.kicker ? `<span class="res-kicker">${esc(parsed.kicker)}</span>` : ''}
+              <div class="res-title">${esc(parsed.title)}</div>
               ${dom ? `<span class="res-domain" title="${esc(dom)}">${esc(dom)}</span>` : (item.int ? '<span class="res-domain">Atlas Guide</span>' : '')}
             </div>
           </div>
@@ -650,12 +770,14 @@
               <button class="icon-act js-bookmark ${bmk ? 'bookmarked' : ''}" type="button" data-entry='${bmkPayload}' title="${bmk ? 'Remove bookmark' : 'Save bookmark'}" aria-label="Bookmark">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="${bmk ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.bookmark}</svg>
               </button>
-              <button class="icon-act js-copy" type="button" data-url="${esc(url)}" data-title="${esc(item.t)}" title="Copy link" aria-label="Copy link">${icon('copy', 14)}</button>
+              <button class="icon-act js-copy" type="button" data-url="${esc(url)}" data-title="${esc(parsed.title)}" title="Copy link" aria-label="Copy link">${icon('copy', 14)}</button>
             </div>
           ` : ''}
         </div>
         ${badges.length && !compact ? `<div class="res-badges">${badges.join('')}</div>` : ''}
-        ${item.d ? `<p class="res-desc">${esc(item.d)}</p>` : ''}
+        ${altChipsHtml}
+        ${parsed.summary ? `<p class="res-desc">${esc(parsed.summary)}</p>` : ''}
+        ${descTagsHtml}
         <div class="res-footer">
           <div class="res-extras-wrap">${extras}${moreExtras}</div>
           ${url ? `<span class="res-inspect-hint">Preview ${icon('arrowUpRight', 12)}</span>` : ''}
@@ -1662,7 +1784,8 @@
     previewOpen = true;
     const cm = CAT_MAP[entry.c];
     const accent = entry.tint || (cm ? cm.accent : 'var(--accent)');
-    const letter = (entry.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
+    const pvParsed = parseCardContent(entry.t, entry.d, entry.x);
+    const letter = (pvParsed.title || entry.t || '?').replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '·';
     const isExt = !entry.int && entry.u.startsWith('http');
     const bmk = isBookmarked(entry.u);
 
@@ -1696,6 +1819,12 @@
     ` : '';
 
     previewModal.style.setProperty('--pv-accent', accent);
+    previewModal.style.setProperty('--card-tint', accent);
+    const pvAltsHtml = pvParsed.titleAlts.length
+      ? `<div class="res-alt-list" style="margin:0 0 14px">${pvParsed.titleAlts.map(a => `<span class="alt-chip">${esc(a)}</span>`).join('')}</div>` : '';
+    const pvTagsHtml = pvParsed.descTags.length
+      ? `<div class="res-meta-chips" style="margin:0 0 14px">${pvParsed.descTags.map(tg => `<span class="meta-tag-chip">${esc(tg)}</span>`).join('')}</div>` : '';
+
     previewContent.innerHTML = `
       <div class="preview-hero">
         <button class="preview-close" id="previewCloseBtn" type="button" aria-label="Close preview">
@@ -1704,18 +1833,20 @@
         <div class="preview-top-row">
           <span class="preview-seal">${esc(letter)}</span>
           <div style="min-width:0">
-            <div class="preview-cat-label">${cm ? esc(cm.title) : 'Atlas Entry'}${entry.dom ? ` · ${esc(entry.dom)}` : ''}</div>
-            <h2 class="preview-title">${esc(entry.t)}</h2>
+            <div class="preview-cat-label">${pvParsed.kicker ? esc(pvParsed.kicker) : (cm ? esc(cm.title) : 'Atlas Entry')}${entry.dom ? ` · ${esc(entry.dom)}` : ''}</div>
+            <h2 class="preview-title">${esc(pvParsed.title)}</h2>
           </div>
         </div>
         ${badges.length ? `<div class="res-badges" style="margin:14px 0 0">${badges.join('')}</div>` : ''}
       </div>
       <div class="preview-body">
+        ${pvAltsHtml}
         <div class="preview-url-vault">
           ${icon('globe', 15, 'style="color:var(--pv-accent);flex-shrink:0"')}
           <span class="preview-url-text">${esc(entry.u)}</span>
         </div>
-        ${entry.d ? `<p class="preview-desc">${esc(entry.d)}</p>` : ''}
+        ${pvParsed.summary ? `<p class="preview-desc">${esc(pvParsed.summary)}</p>` : ''}
+        ${pvTagsHtml}
         <div class="preview-actions">
           <button class="btn btn-open-magic" id="pvOpenBtn" type="button">
             ${icon('compass', 17)}
