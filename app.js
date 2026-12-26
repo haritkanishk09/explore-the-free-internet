@@ -100,8 +100,61 @@
     },
   };
 
+  function inferSocialType(ex) {
+    if (!ex) return '';
+    if (ex.i && SOCIAL_META[ex.i]) return ex.i;
+    const u = String(ex.u || '').toLowerCase();
+    const l = String(ex.l || '').toLowerCase();
+    if (/^https?:\/\/(?:www\.)?(?:discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\//.test(u)) {
+      if (!l || /discord|server|invite|community|chat/.test(l)) return 'discord';
+    }
+    if (/^https?:\/\/(?:www\.|old\.)?reddit\.com\/r\//.test(u)) {
+      if (!l || /reddit|subreddit|^r\//.test(l)) return 'reddit';
+    }
+    if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//.test(u)) {
+      if (!l || /telegram|channel|group|tg/.test(l)) return 'telegram';
+    }
+    if (/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//.test(u)) {
+      if (!l || /^x$|^twitter$/.test(l)) return 'x';
+    }
+    if (/^https?:\/\/(?:www\.)?github\.com\//.test(u)) {
+      if (/^github$|^repo$|^source$|^git$/.test(l)) return 'github';
+    }
+    if (/^https?:\/\/(?:www\.)?gitlab\.com\//.test(u)) {
+      if (/^gitlab$|^repo$|^source$/.test(l)) return 'gitlab';
+    }
+    if (/^https?:\/\/(?:www\.)?codeberg\.org\//.test(u)) {
+      if (/^codeberg$|^source$|^git$/.test(l)) return 'code';
+    }
+    return '';
+  }
+
   function isSocialLink(ex) {
-    return Boolean(ex && ex.i && SOCIAL_META[ex.i]);
+    return Boolean(inferSocialType(ex));
+  }
+
+  function findFullItem(catSlug, url) {
+    const cat = window.__ETFI_CACHE[catSlug];
+    if (!cat || !url) return null;
+    function walk(items) {
+      for (const it of items || []) {
+        if (it.u === url) return it;
+        if (it.sub) {
+          const hit = walk(it.sub);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    }
+    for (const s of cat.sections || []) {
+      const h1 = walk(s.items);
+      if (h1) return h1;
+      for (const ss of s.subs || []) {
+        const h2 = walk(ss.items);
+        if (h2) return h2;
+      }
+    }
+    return null;
   }
 
   function icon(name, size = 18, extraAttrs = '') {
@@ -784,10 +837,12 @@
     // Render branded community/repo icon buttons (GitHub, Discord, Telegram, Reddit, X, GitLab, Source)
     const socialRowHtml = (!compact && socialLinks.length)
       ? `<div class="res-social-row">${socialLinks.map(ex => {
-          const sm = SOCIAL_META[ex.i];
+          const stype = inferSocialType(ex);
+          const sm = SOCIAL_META[stype];
           const exDom = extractDomain(ex.u);
+          const lbl = ex.l && ex.l.trim() && ex.l.trim().toLowerCase() !== stype ? `${sm.label} (${ex.l})` : sm.label;
           const sPayload = esc(JSON.stringify({
-            t: `${parsed.title} — ${sm.label}`,
+            t: `${parsed.title} — ${lbl}`,
             u: ex.u,
             d: `Official ${sm.label} link for ${parsed.title}${parsed.summary ? ' · ' + parsed.summary : ''}`,
             dom: exDom,
@@ -799,7 +854,7 @@
             sub: [],
             tint: sm.color,
           }));
-          return `<button class="soc-btn soc-${esc(ex.i)} js-extra-preview" type="button" data-preview='${sPayload}' title="${esc(sm.label)} · ${esc(exDom)}" aria-label="${esc(parsed.title)} on ${esc(sm.label)}">${sm.svg}</button>`;
+          return `<button class="soc-btn soc-${esc(stype)} js-extra-preview" type="button" data-preview='${sPayload}' title="${esc(lbl)} · ${esc(exDom)}" aria-label="${esc(parsed.title)} on ${esc(lbl)}">${sm.svg}</button>`;
         }).join('')}</div>`
       : '';
 
@@ -1368,6 +1423,7 @@
 
     const host = document.getElementById('colHost');
     const badge = document.getElementById('colCountBadge');
+    const triedCats = new Set();
 
     function draw() {
       const cat = isTop ? state.topCat : state.dirCat;
@@ -1399,6 +1455,9 @@
         <div class="links-grid">
           ${slice.map(r => {
             const cm = CAT_MAP[r[0]];
+            // Hydrate full rich entry (including GitHub/Discord/Reddit/Telegram/X links) if category is loaded
+            const full = findFullItem(r[0], r[4]);
+            if (full) return renderResourceCard(full, cm ? cm.accent : 'var(--accent)', r[0], false);
             return renderResourceCard({
               t: r[3],
               u: r[4],
@@ -1419,6 +1478,14 @@
         ` : ''}
       `;
       bindCardActions(host);
+      // Lazy-load category modules for visible Top Picks so every card shows its official GitHub/Discord/contact icons!
+      const missingCats = [...new Set(slice.map(r => r[0]).filter(slug => slug && !window.__ETFI_CACHE[slug] && !triedCats.has(slug)))];
+      if (missingCats.length) {
+        missingCats.forEach(s => triedCats.add(s));
+        Promise.all(missingCats.map(slug => loadCategory(slug).catch(() => null))).then(() => {
+          if (state.view === mode) draw();
+        });
+      }
       const more = document.getElementById('colLoadMore');
       if (more) {
         more.addEventListener('click', () => {
@@ -1895,8 +1962,9 @@
       <div class="preview-section-label">Official Source &amp; Community (${pvSocials.length})</div>
       <div class="preview-socials">
         ${pvSocials.map(ex => {
-          const sm = SOCIAL_META[ex.i];
-          return `<a class="soc-pill soc-${esc(ex.i)}" href="${esc(ex.u)}" target="_blank" rel="noopener noreferrer" title="${esc(ex.u)}">${sm.svg}<span>${esc(ex.l || sm.label)}</span></a>`;
+          const stype = inferSocialType(ex);
+          const sm = SOCIAL_META[stype];
+          return `<a class="soc-pill soc-${esc(stype)}" href="${esc(ex.u)}" target="_blank" rel="noopener noreferrer" title="${esc(ex.u)}">${sm.svg}<span>${esc(ex.l || sm.label)}</span></a>`;
         }).join('')}
       </div>
     ` : '';
@@ -1981,12 +2049,24 @@
     document.getElementById('pvCopyBtn').addEventListener('click', () => {
       copyWithCompass(entry.u, entry.t, null);
     });
-    document.getElementById('pvBmkBtn').addEventListener('click', e => {
+    const dm = document.getElementById('pvBmkBtn');
+    dm.addEventListener('click', e => {
       const saved = toggleBookmark(entry);
       const btn = e.currentTarget;
       btn.classList.toggle('bookmarked', saved);
       btn.querySelector('svg').setAttribute('fill', saved ? 'currentColor' : 'none');
     });
+
+    // If opened from Search (no x[] attached yet), lazily load category to populate official source & community buttons!
+    if (entry.c && (!entry.x || !entry.x.length)) {
+      loadCategory(entry.c).then(() => {
+        if (!previewOpen || activePreviewEntry !== entry) return;
+        const full = findFullItem(entry.c, entry.u);
+        if (full && full.x && full.x.length) {
+          openLinkPreview({ ...entry, x: full.x, p: full.p || entry.p, sub: full.sub || entry.sub, d: full.d || entry.d });
+        }
+      }).catch(() => {});
+    }
   }
 
   function closeLinkPreview() {
